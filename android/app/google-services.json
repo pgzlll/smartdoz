@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "938891388272",
+    "project_id": "smartdoz-c5e36",
+    "storage_bucket": "smartdoz-c5e36.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:938891388272:android:7309083c4b11df5a93dbb5",
+        "android_client_info": {
+          "package_name": "com.example.smartdoz"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "938891388272-sumkodm4p54suu9g793l85mg8pruag44.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.smartdoz",
+            "certificate_hash": "4d2fd17ee1938abbb5eabd1f9d615171e1a409cf"
+          }
+        },
+        {
+          "client_id": "938891388272-qael4tgjdsq8kbre4jcnftnrc7tn4s7b.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB4SCZu1lHSPC0HbNe6xC7RejFaH8WbtaE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "938891388272-qael4tgjdsq8kbre4jcnftnrc7tn4s7b.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "938891388272-lbusem0mk1c632lln1188aukefa26c3n.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.smartdoz"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
