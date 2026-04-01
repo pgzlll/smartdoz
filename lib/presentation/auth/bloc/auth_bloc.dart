@@ -9,6 +9,7 @@ import '../../../domain/usecases/auth/register_use_case.dart';
 import '../../../domain/usecases/auth/sign_in_use_case.dart';
 import '../../../domain/usecases/auth/sign_out_use_case.dart';
 
+
 part 'auth_event.dart';
 part 'auth_state.dart';
 
@@ -25,8 +26,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         super(const AuthInitial()) {
     on<AuthStarted>(_onStarted);
     on<AuthSignInRequested>(_onSignIn);
+    on<AuthGoogleSignInRequested>(_onGoogleSignIn);
+    on<AuthForgotPasswordRequested>(_onForgotPassword);
     on<AuthRegisterRequested>(_onRegister);
     on<AuthSignOutRequested>(_onSignOut);
+   
   }
 
   final SignInUseCase _signIn;
@@ -109,5 +113,30 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   @override
   Future<void> close() {
     return super.close();
+  }
+
+
+  Future<void> _onGoogleSignIn(
+      AuthGoogleSignInRequested event, Emitter<AuthState> emit) async {
+    emit(const AuthLoading());
+    try {
+      // Burası önemli: signInUseCase üzerinden repository'ye erişiyoruz
+      final user = await _signIn.repository.signInWithGoogle();
+      emit(AuthAuthenticated(user));
+    } on AuthFailure catch (e) {
+      emit(AuthFailureState(e.message));
+    } catch (e) {
+      emit(AuthFailureState('Google girişi başarısız oldu.'));
+    }
+  }
+
+  Future<void> _onForgotPassword(
+      AuthForgotPasswordRequested event, Emitter<AuthState> emit) async {
+    try {
+      await _signIn.repository.sendPasswordResetEmail(email: event.email);
+      // Başarılı olursa bir şey emit etmiyoruz, ekran tarafında snackbar göstereceğiz.
+    } catch (e) {
+      emit(AuthFailureState('Sıfırlama e-postası gönderilemedi.'));
+    }
   }
 }

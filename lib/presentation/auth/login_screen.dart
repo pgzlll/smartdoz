@@ -128,13 +128,35 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 8),
 
                       // Şifremi unuttum
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () => context.push('/forgot-password'),
-                          child: const Text('Şifremi unuttum'),
-                        ),
-                      ),
+                     Align(
+         alignment: Alignment.centerRight,
+        child: TextButton(
+        onPressed: () {
+        if (_emailController.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Lütfen önce e-posta adresinizi yazın'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      } else {
+        // Bloc'a şifre sıfırlama isteğini gönderiyoruz
+        context.read<AuthBloc>().add(
+              AuthForgotPasswordRequested(_emailController.text.trim()),
+            );
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Şifre sıfırlama e-postası gönderildi! Lütfen kutunuzu kontrol edin.'),
+            backgroundColor: Colors.teal,
+          ),
+        );
+      }
+    },
+    child: const Text('Şifremi unuttum'),
+  ),
+),
+
                       const SizedBox(height: 16),
 
                       // Giriş Butonu
@@ -172,7 +194,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         icon: const Icon(Icons.g_mobiledata_rounded, size: 24),
                         label: const Text('Google ile Giriş Yap'),
                       ),
-                      const SizedBox(height: 24),
+                      
+                     const SizedBox(height: 24),
 
                       // Kayıt ol yönlendirmesi
                       Row(

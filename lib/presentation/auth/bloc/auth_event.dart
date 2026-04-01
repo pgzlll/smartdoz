@@ -37,3 +37,8 @@ final class AuthGoogleSignInRequested extends AuthEvent {
 final class AuthSignOutRequested extends AuthEvent {
   const AuthSignOutRequested();
 }
+
+final class AuthForgotPasswordRequested extends AuthEvent {
+  const AuthForgotPasswordRequested(this.email);
+  final String email;
+}

@@ -6,7 +6,7 @@ import 'app/di.dart';
 import 'app/firebase_options.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
-import 'presentation/auth/bloc/auth_bloc.dart';
+import 'package:smartdoz/presentation/auth/bloc/auth_bloc.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
