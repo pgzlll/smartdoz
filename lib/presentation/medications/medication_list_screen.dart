@@ -1,0 +1,183 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../auth/bloc/auth_bloc.dart'; // Dosya yolun farklıysa ona göre düzenle
+import '../../domain/entities/medication.dart';
+import 'bloc/medication_bloc.dart';
+
+class MedicationListScreen extends StatelessWidget {
+  const MedicationListScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('İlaçlarım'),
+        actions: [
+         // medication_list_screen.dart'ta AppBar actions içinde
+     IconButton(
+     icon: const Icon(Icons.logout),
+     onPressed: () => context.read<AuthBloc>().add(const AuthSignOutRequested()),
+     ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/medications/add'),
+        icon: const Icon(Icons.add),
+        label: const Text('İlaç Ekle'),
+      ),
+      body: BlocConsumer<MedicationBloc, MedicationState>(
+        listener: (context, state) {
+          if (state is MedicationActionSuccess) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
+          if (state is MedicationError) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          if (state is MedicationLoading || state is MedicationInitial) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final medications = switch (state) {
+            MedicationLoaded(:final medications) => medications,
+            _ => <Medication>[],
+          };
+
+          if (medications.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.medication_outlined,
+                      size: 72, color: Colors.grey),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Henüz ilaç eklenmedi.',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('Sağ alttaki butona basarak ilaç ekleyin.'),
+                ],
+              ),
+            );
+          }
+
+          return ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: medications.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final med = medications[index];
+              return _MedicationCard(medication: med);
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MedicationCard extends StatelessWidget {
+  const _MedicationCard({required this.medication});
+  final Medication medication;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLowStock =
+        medication.stock.current <= medication.stock.minThreshold;
+
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: isLowStock
+              ? Colors.red.shade100
+              : Theme.of(context).colorScheme.primaryContainer,
+          child: Icon(
+            Icons.medication_rounded,
+            color: isLowStock
+                ? Colors.red
+                : Theme.of(context).colorScheme.primary,
+          ),
+        ),
+        title: Text(
+          medication.name,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${medication.dosage} — ${medication.frequency}'),
+            Text('Kullanım: ${medication.usageTimes.join(', ')}'),
+            if (isLowStock)
+              Text(
+                '⚠️ Stok azalıyor: ${medication.stock.current} adet',
+                style: const TextStyle(color: Colors.red),
+              )
+            else
+              Text('Stok: ${medication.stock.current} adet'),
+          ],
+        ),
+        isThreeLine: true,
+        trailing: PopupMenuButton<String>(
+          onSelected: (value) {
+            if (value == 'edit') {
+              context.push('/medications/edit/${medication.id}',
+                  extra: medication);
+            } else if (value == 'delete') {
+              _showDeleteDialog(context, medication);
+            }
+          },
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'edit', child: Text('Düzenle')),
+            PopupMenuItem(
+              value: 'delete',
+              child: Text('Sil', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        ),
+        onTap: () =>
+            context.push('/medications/edit/${medication.id}', extra: medication),
+      ),
+    );
+  }
+
+  void _showDeleteDialog(BuildContext context, Medication medication) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('İlaç Sil'),
+        content: Text(
+            '"${medication.name}" adlı ilacı silmek istediğinizden emin misiniz?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('İptal'),
+          ),
+          FilledButton(
+            style:
+                FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () {
+              Navigator.pop(ctx);
+              context
+                  .read<MedicationBloc>()
+                  .add(MedicationDeleted(medication.id));
+            },
+            child: const Text('Sil'),
+          ),
+        ],
+      ),
+    );
+  }
+}

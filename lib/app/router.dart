@@ -2,37 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../app/di.dart';
+import '../domain/entities/medication.dart';
 import '../presentation/auth/bloc/auth_bloc.dart';
 import '../presentation/auth/login_screen.dart';
 import '../presentation/auth/register_screen.dart';
-
-// Placeholder — ilerleyen fazlarda gerçek ekranlarla değiştirilecek
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('SmartDoz'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () =>
-                context.read<AuthBloc>().add(const AuthSignOutRequested()),
-          ),
-        ],
-      ),
-      body: BlocBuilder<AuthBloc, AuthState>(
-        builder: (context, state) {
-          final name = state is AuthAuthenticated
-              ? state.user.displayName
-              : '';
-          return Center(child: Text('Hoş geldin, $name 👋'));
-        },
-      ),
-    );
-  }
-}
+import '../presentation/medications/add_edit_medication_screen.dart';
+import '../presentation/medications/bloc/medication_bloc.dart';
+import '../presentation/medications/medication_list_screen.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -42,12 +19,9 @@ class SplashScreen extends StatelessWidget {
       );
 }
 
-// ── Router Tanımı ──────────────────────────────────────────────────────────────
-
 GoRouter createRouter(AuthBloc authBloc) {
   return GoRouter(
     initialLocation: '/splash',
-    // Auth state değişimlerini dinleyerek yönlendirme yapar
     refreshListenable: GoRouterAuthNotifier(authBloc),
     redirect: (context, state) {
       final authState = authBloc.state;
@@ -61,21 +35,64 @@ GoRouter createRouter(AuthBloc authBloc) {
       if (authState is AuthAuthenticated) {
         return isOnAuth || isOnSplash ? '/home' : null;
       }
-      if (authState is AuthUnauthenticated) {
+      if (authState is AuthUnauthenticated || authState is AuthFailureState) {
         return isOnAuth ? null : '/login';
       }
       return null;
     },
     routes: [
-      GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
-      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
-      GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
-      GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
+      GoRoute(
+        path: '/splash',
+        builder: (_, __) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (_, __) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/register',
+        builder: (_, __) => const RegisterScreen(),
+      ),
+
+      // ── Home → MedicationListScreen ────────────────────────────────────────
+      GoRoute(
+  path: '/home',
+  builder: (context, state) {
+    final uid = (authBloc.state as AuthAuthenticated).user.uid;
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => sl<MedicationBloc>()..add(MedicationWatchStarted(uid)),
+        ),
+      ],
+      child: const MedicationListScreen(),
+    );
+  },
+),
+
+      // ── İlaç Ekle ──────────────────────────────────────────────────────────
+      GoRoute(
+        path: '/medications/add',
+        builder: (context, state) => BlocProvider(
+          create: (_) => sl<MedicationBloc>(),
+          child: const AddEditMedicationScreen(),
+        ),
+      ),
+
+      // ── İlaç Düzenle ───────────────────────────────────────────────────────
+      GoRoute(
+        path: '/medications/edit/:id',
+        builder: (context, state) => BlocProvider(
+          create: (_) => sl<MedicationBloc>(),
+          child: AddEditMedicationScreen(
+            medication: state.extra as Medication?,
+          ),
+        ),
+      ),
     ],
   );
 }
 
-/// GoRouter'ın BLoC state değişimlerini dinlemesini sağlayan köprü.
 class GoRouterAuthNotifier extends ChangeNotifier {
   GoRouterAuthNotifier(AuthBloc authBloc) {
     _subscription = authBloc.stream.listen((_) => notifyListeners());
