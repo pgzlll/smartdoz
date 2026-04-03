@@ -19,6 +19,17 @@ class MedicationListScreen extends StatelessWidget {
      icon: const Icon(Icons.logout),
      onPressed: () => context.read<AuthBloc>().add(const AuthSignOutRequested()),
      ),
+
+      IconButton(
+    icon: const Icon(Icons.calendar_month_outlined),
+    tooltip: 'Hatırlatıcılar',
+    onPressed: () => context.push('/reminders'),
+     ),
+     IconButton(
+    icon: const Icon(Icons.logout),
+    onPressed: () =>
+        context.read<AuthBloc>().add(const AuthSignOutRequested()),
+     ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

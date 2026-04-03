@@ -8,6 +8,7 @@ import '../../../domain/usecases/medications/add_medication_use_case.dart';
 import '../../../domain/usecases/medications/delete_medication_use_case.dart';
 import '../../../domain/usecases/medications/update_medication_use_case.dart';
 import '../../../domain/usecases/medications/watch_medications_use_case.dart';
+import '../../../services/notification/notification_scheduler.dart';
 
 part 'medication_event.dart';
 part 'medication_state.dart';
@@ -18,10 +19,12 @@ class MedicationBloc extends Bloc<MedicationEvent, MedicationState> {
     required AddMedicationUseCase addMedication,
     required UpdateMedicationUseCase updateMedication,
     required DeleteMedicationUseCase deleteMedication,
+    required NotificationScheduler scheduler,
   })  : _watch = watchMedications,
         _add = addMedication,
         _update = updateMedication,
         _delete = deleteMedication,
+        _scheduler = scheduler,
         super(const MedicationInitial()) {
     on<MedicationWatchStarted>(_onWatchStarted);
     on<MedicationAdded>(_onAdded);
@@ -33,6 +36,7 @@ class MedicationBloc extends Bloc<MedicationEvent, MedicationState> {
   final AddMedicationUseCase _add;
   final UpdateMedicationUseCase _update;
   final DeleteMedicationUseCase _delete;
+  final NotificationScheduler _scheduler;
 
   Future<void> _onWatchStarted(
       MedicationWatchStarted event, Emitter<MedicationState> emit) async {
@@ -47,7 +51,16 @@ class MedicationBloc extends Bloc<MedicationEvent, MedicationState> {
   Future<void> _onAdded(
       MedicationAdded event, Emitter<MedicationState> emit) async {
     try {
-      await _add(event.medication);
+      // 1. Firestore'a ilaç kaydet, ID'li halini al
+      final saved = await _add(event.medication);
+
+      // 2. Schedule datasource'tan ilacın scheduleId'sini al
+      //    (addMedication batch içinde schedules/ dokümanı da yazıyor)
+      //    NotificationScheduler Firestore'dan scheduleId'yi bulur
+      await _scheduler.generateRemindersForMedication(
+        medication: saved,
+      );
+
       emit(const MedicationActionSuccess('İlaç başarıyla eklendi.'));
     } on MedicationFailure catch (e) {
       emit(MedicationError(e.message));
@@ -59,7 +72,13 @@ class MedicationBloc extends Bloc<MedicationEvent, MedicationState> {
   Future<void> _onUpdated(
       MedicationUpdated event, Emitter<MedicationState> emit) async {
     try {
-      await _update(event.medication);
+      final updated = await _update(event.medication);
+
+      // Güncelleme sonrası eski reminder'ları temizle, yenilerini oluştur
+      await _scheduler.regenerateRemindersForMedication(
+        medication: updated,
+      );
+
       emit(const MedicationActionSuccess('İlaç güncellendi.'));
     } on MedicationFailure catch (e) {
       emit(MedicationError(e.message));

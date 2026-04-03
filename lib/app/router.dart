@@ -10,6 +10,11 @@ import '../presentation/auth/register_screen.dart';
 import '../presentation/medications/add_edit_medication_screen.dart';
 import '../presentation/medications/bloc/medication_bloc.dart';
 import '../presentation/medications/medication_list_screen.dart';
+import '../presentation/reminders/bloc/reminder_bloc.dart';
+import '../presentation/reminders/calendar_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+// CalendarScreen'in bulunduğu dosya yolunu kendi projene göre ayarla:
+import 'package:smartdoz/presentation/reminders/calendar_screen.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -54,21 +59,18 @@ GoRouter createRouter(AuthBloc authBloc) {
         builder: (_, __) => const RegisterScreen(),
       ),
 
-      // ── Home → MedicationListScreen ────────────────────────────────────────
+      // ── Home ───────────────────────────────────────────────────────────────
       GoRoute(
-  path: '/home',
-  builder: (context, state) {
-    final uid = (authBloc.state as AuthAuthenticated).user.uid;
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (_) => sl<MedicationBloc>()..add(MedicationWatchStarted(uid)),
-        ),
-      ],
-      child: const MedicationListScreen(),
-    );
-  },
-),
+        path: '/home',
+        builder: (context, state) {
+          final uid = (authBloc.state as AuthAuthenticated).user.uid;
+          return BlocProvider(
+            create: (_) =>
+                sl<MedicationBloc>()..add(MedicationWatchStarted(uid)),
+            child: const MedicationListScreen(),
+          );
+        },
+      ),
 
       // ── İlaç Ekle ──────────────────────────────────────────────────────────
       GoRoute(
@@ -88,6 +90,31 @@ GoRouter createRouter(AuthBloc authBloc) {
             medication: state.extra as Medication?,
           ),
         ),
+      ),
+
+      // ── Takvim ─────────────────────────────────────────────────────────────
+      GoRoute(
+        path: '/calendar',
+        builder: (context, state) {
+          final uid = (authBloc.state as AuthAuthenticated).user.uid;
+          return BlocProvider(
+            create: (_) => sl<ReminderBloc>(),
+            child: CalendarScreen(uid: uid),
+          );
+        },
+      ),
+     GoRoute(
+        path: '/reminders',
+        builder: (context, state) {
+          // Firebase'den giriş yapmış kullanıcının ID'sini alıyoruz
+          final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+          
+          // ÇÖZÜM BURADA: Eksik olan BlocProvider sarmalamasını ekledik!
+          return BlocProvider(
+            create: (_) => sl<ReminderBloc>(), 
+            child: CalendarScreen(uid: uid),
+          );
+        },
       ),
     ],
   );

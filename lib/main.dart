@@ -1,21 +1,57 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
 
 import 'app/di.dart';
 import 'app/firebase_options.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
-import 'package:smartdoz/presentation/auth/bloc/auth_bloc.dart';
+import 'presentation/auth/bloc/auth_bloc.dart';
+import 'services/notification/local_notification_service.dart';
+
+
+Future<void> _requestCriticalPermissions() async {
+  // Bildirim izni (Android 13+)
+  if (await Permission.notification.isDenied) {
+    await Permission.notification.request();
+  }
+
+  // Tam zamanlı alarm izni (Android 14+)
+  final androidImpl = FlutterLocalNotificationsPlugin()
+      .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+  await androidImpl?.requestExactAlarmsPermission();
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Firebase başlat
+  // ── Timezone ───────────────────────────────────────────────────────────────
+  tz.initializeTimeZones();
+  try {
+    final timeZoneName = await FlutterTimezone.getLocalTimezone();
+    tz.setLocalLocation(tz.getLocation(timeZoneName));
+  } catch (_) {
+    tz.setLocalLocation(tz.getLocation('Europe/Istanbul'));
+  }
+
+  // ── Firebase ───────────────────────────────────────────────────────────────
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // Dependency Injection kurulumu
+  // ── Dependency Injection ───────────────────────────────────────────────────
   await setupDependencies();
+
+  // ── Local Notifications ────────────────────────────────────────────────────
+  await LocalNotificationService.instance.init();
+
+
+  // ── İzinler ────────────────────────────────────────────────────────────────
+  await _requestCriticalPermissions();
 
   runApp(const SmartDozApp());
 }
@@ -25,12 +61,10 @@ class SmartDozApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // AuthBloc en üste — tüm uygulama boyunca tek örnek
     return BlocProvider<AuthBloc>(
       create: (_) => sl<AuthBloc>()..add(const AuthStarted()),
       child: Builder(
         builder: (context) {
-          // Router, authBloc'u dinlemek için BuildContext'e ihtiyaç duyar
           final authBloc = context.read<AuthBloc>();
           final router = createRouter(authBloc);
 
