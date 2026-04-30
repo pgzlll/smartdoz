@@ -1,0 +1,419 @@
+# CLAUDE.md — SmartDoz Project Guide
+
+> This file is the authoritative reference for AI-assisted development on SmartDoz.
+> Read this before writing any code, creating any file, or suggesting any architecture change.
+
+---
+
+## Project Overview
+
+**SmartDoz** is an intelligent medication management system built at Ondokuz Mayıs University,
+Computer Engineering Department.
+
+| Dimension | Value |
+|-----------|-------|
+| Platform | Flutter (Dart) — iOS & Android |
+| Backend | Firebase (Firestore, Auth, Storage, Cloud Functions, FCM) |
+| ML/AI | Google ML Kit (OCR) · OpenAI API (drug interaction) |
+| Architecture | Clean Architecture + Event-Driven backend |
+| Team | 2–3 developers |
+| Current branch | `feature/login` |
+
+---
+
+## Branch Naming Conventions
+
+| Branch | Scope |
+|--------|-------|
+| `main` | Stable, production-ready baseline |
+| `feature/login` | Phase 1 — Firebase Auth + user profile |
+| `feature/medications` | Phase 2 — Medication CRUD + Firestore schema |
+| `feature/reminders` | Phase 3 — RRULE + local notifications |
+| `feature/ocr` | Phase 4 — OCR pipeline + confirmation UI |
+| `feature/ai-interaction` | Phase 5 — Drug interaction + conflict detection |
+| `feature/notifications` | Phase 6 — FCM + hybrid notification architecture |
+| `feature/analytics` | Phase 7 — FSM logging + analytics dashboard |
+| `feature/voice` | Phase 8 — TTS + STT + intent matching |
+| `feature/smart-features` | Phase 9 — Personalization + caregiver escalation |
+
+**Rules:**
+- Never commit implementation code directly to `main`
+- Each feature branch corresponds to exactly one phase
+- Branch off `main`; merge via PR with at least one review
+- Hotfixes: `hotfix/{short-description}`
+
+---
+
+## Architectural Hard Rules
+
+These rules are absolute. No exceptions without a documented team decision.
+
+### Rule 1 — OCR Mandatory Confirmation (NO BYPASS)
+```
+ocrJobs → ocrResults → USER REVIEWS + CONFIRMS → medications/
+```
+OCR output NEVER creates a medication record directly.
+The `ocrResults` draft layer with `status: pending_user_confirmation` is mandatory.
+Any code path that creates a `medications/` document must originate from a confirmed
+user action, not an automated trigger.
+
+### Rule 2 — OpenAI API Call Gates
+OpenAI API is called ONLY on these three explicit conditions:
+1. A new medication is added to `medications/`
+2. A near-time conflict is detected (doses within 10–15 min threshold)
+3. User explicitly asks "can these be taken together?" (UI action)
+
+OpenAI is NEVER called automatically on every OCR result, every reminder event,
+or any background process.
+
+### Rule 3 — Firestore Trigger Chain Depth Limit
+Maximum 2 hops in any Cloud Function trigger chain.
+```
+ALLOWED:   medications onCreate → onScheduleUpsert (Hop 1)
+ALLOWED:   doseEvents onCreate → updateAnalytics (Hop 1)
+           analyticsDaily onUpdate → evaluatePersonalization (Hop 2)
+FORBIDDEN: evaluatePersonalization output triggers another Cloud Function
+```
+No cascading function loops. If a chain would exceed 2 hops, redesign using
+a pull/queue pattern instead.
+
+### Rule 4 — Reminder Scheduling: Rolling-Window Batch Only
+Reminders are generated in rolling batches (e.g., next 7 days) triggered by
+`onScheduleUpsert`. There are NO individual Cloud Scheduler jobs per reminder.
+The Cloud Scheduler runs `dispatchReminders` on a single polling interval (1–5 min)
+to handle the entire user base — O(users), not O(reminders).
+
+### Rule 5 — Module 7 Suggestions Require User Confirmation
+`personalizationParams` documents contain SUGGESTIONS, not applied changes.
+No reminder time, frequency, or behavior is altered without explicit user confirmation
+in the UI. Module 2 reads only confirmed/applied parameters, never raw suggestions
+from the Cloud Function.
+
+### Rule 6 — No Clinical Language
+SmartDoz is an information tool, not a medical device.
+- Never use diagnostic, prescriptive, or clinical language in any output
+- Every AI-generated response (OpenAI or rule-based) MUST include:
+  `"Bu bilgi yalnızca genel bilgi amaçlıdır. Lütfen doktorunuza danışın."`
+  (or equivalent in the user's selected language)
+- No output may be framed as a medical verdict, diagnosis, or treatment instruction
+
+### Rule 7 — Caregiver Notification Consent Gate
+Caregiver notifications are sent ONLY when:
+1. `users/{uid}.caregiverContact.consentGiven == true`
+2. `personalizationParams/{uid}.escalationSettings.enabled == true`
+3. A valid caregiver contact exists in the user profile
+
+Caregiver messages contain BEHAVIORAL STATUS ONLY — no medication names,
+dosages, diagnoses, or treatment data. Example permitted content:
+"Kullanıcının ilaç alımında düzensizlik tespit edildi." (behavioral, not clinical)
+
+### Rule 8 — doseEvents Collection is Immutable
+`doseEvents/{eventId}` documents are append-only.
+Firestore security rules explicitly deny `update` and `delete` on this collection.
+State corrections are made by creating new events, not mutating existing ones.
+`clientRequestId` (UUID) prevents duplicate writes.
+
+### Rule 9 — Analytics Always Server-Side
+All adherence metrics, snooze statistics, and behavioral aggregations are computed
+exclusively by Cloud Functions and stored in `analyticsDaily/{uid_date}`.
+The Flutter client READS pre-computed values only.
+No heavy computation occurs on the device.
+
+---
+
+## Firestore Collection Index
+
+| Collection | Document ID Pattern | Purpose |
+|------------|-------------------|---------|
+| `users` | `{uid}` | User profile and notification preferences |
+| `medications` | Auto-ID | Medication records (manual + OCR-confirmed) |
+| `schedules` | Auto-ID | RRULE-based dose schedules per medication |
+| `reminders` | Auto-ID | Per-dose reminder instances (FSM-tracked) |
+| `doseEvents` | Auto-ID | Immutable dose action log |
+| `ocrJobs` | Auto-ID | OCR processing job tracker |
+| `ocrResults` | Auto-ID | Parsed OCR fields (awaiting user confirmation) |
+| `analyticsDaily` | `{uid}_{YYYY-MM-DD}` | Pre-computed daily adherence metrics |
+| `personalizationParams` | `{uid}` | Behavioral suggestions (not auto-applied) |
+| `escalationEvents` | Auto-ID | Caregiver escalation audit log |
+| `fcm_tokens` | `{uid}` | FCM push token registry |
+
+---
+
+## Module Dependency Map
+
+```
+Module 1 (Auth + Medication CRUD)
+  WRITES: users/, medications/, schedules/, fcm_tokens/
+  READS:  —
+
+Module 2 (Reminders + Calendar)
+  WRITES: reminders/, doseEvents/
+  READS:  schedules/, medications/, personalizationParams/
+  SENDS:  Local Notifications, FCM (via Module 6 infrastructure)
+
+Module 3 (Drug Interaction Detection)
+  WRITES: — (results displayed in UI only; optionally cached)
+  READS:  medications/, schedules/
+  CALLS:  OpenAI API (3 trigger conditions only)
+
+Module 4 (OCR Pipeline)
+  WRITES: ocrJobs/, Cloud Storage, ocrResults/
+          medications/ + schedules/ (ONLY after user confirmation)
+  READS:  ocrResults/ (real-time listener)
+
+Module 5 (Voice Assistant)
+  WRITES: doseEvents/ (via Module 2 use cases)
+  READS:  reminders/, medications/
+
+Module 6 (Analytics)
+  WRITES: doseEvents/ (append-only), analyticsDaily/
+  READS:  reminders/
+
+Module 7 (AI + Smart Features)
+  WRITES: personalizationParams/, escalationEvents/
+  READS:  doseEvents/, analyticsDaily/
+  NOTE:   All writes are suggestions; Module 2 reads confirmed parameters only
+```
+
+---
+
+## Reminder FSM State Diagram
+
+```
+                      ┌─────────┐
+                      │ PENDING │  ◄── Created by onScheduleUpsert
+                      └────┬────┘
+                           │ notification sent (local or FCM)
+                           ▼
+                      ┌──────────┐
+              ┌───────│ NOTIFIED │───────┐
+              │       └────┬─────┘       │
+              │            │             │
+    user      │     user takes dose      │  grace period
+    snoozes   │            │             │  expires, no
+              ▼            ▼             ▼  interaction
+         ┌─────────┐  ┌──────┐      ┌────────┐
+         │ SNOOZED │  │ ACKED│      │ MISSED │
+         └────┬────┘  └──────┘      └────────┘
+              │
+              │ re-notification at snoozedUntil
+              └──────────────► NOTIFIED
+
+Notes:
+  SNOOZED: old notification cancelled; new one scheduled at snoozedUntil
+  MISSED:  written by Cloud Function after grace period; triggers analytics
+  ACKED:   terminal state (dose confirmed taken)
+  MISSED:  terminal state (no further notifications for this instance)
+```
+
+---
+
+## Dose Event FSM State Diagram
+
+```
+  doseEvents/ are immutable records — not a mutable FSM.
+  The lifecycle below describes the logical progression of a planned dose:
+
+  ┌─────────┐
+  │ PENDING │  ← planned dose window begins (reminder created)
+  └────┬────┘
+       │ notification delivered
+       ▼
+  ┌──────────┐
+  │ NOTIFIED │  ← reminder.status = NOTIFIED
+  └────┬─────┘
+       │
+       ├──── user action: taken   ──► doseEvent { action: 'taken'   } → TAKEN  ✓
+       │
+       ├──── user action: skipped ──► doseEvent { action: 'skipped' } → SKIPPED
+       │
+       ├──── user action: snoozed ──► doseEvent { action: 'snoozed' } → SNOOZED (new reminder)
+       │
+       └──── no action (grace)   ──► reminder.status = MISSED (Cloud Function)
+                                     no doseEvent written for MISSED state
+
+  Each doseEvent is a new document. Existing documents are never modified.
+```
+
+---
+
+## OCR Pipeline — Mandatory Steps (No Bypass Allowed)
+
+```
+Step 1:  User captures medication label photo (Flutter camera)
+Step 2:  Image uploaded to Cloud Storage path: users/{uid}/ocr/{jobId}.jpg
+         ocrJobs/{jobId} document created with status: 'queued'
+Step 3:  Cloud Storage finalize trigger → processOcrJob Cloud Function invoked
+Step 4:  ML Kit OCR extracts raw text from image
+Step 5:  Rule-based parsing: extract name, dosage, frequency, schedule
+         ("1x2", "mg/ml", "sabah–akşam" → structured fields)
+Step 6:  Fuzzy validation per field (Levenshtein ratio, top-K candidates returned)
+Step 7:  ocrResults/{resultId} written with status: 'pending_user_confirmation'
+Step 8:  Flutter real-time listener detects new ocrResults document
+         → Review/edit UI presented to user with extracted fields + fuzzy candidates
+Step 9:  *** USER REVIEWS, EDITS IF NEEDED, AND EXPLICITLY CONFIRMS ***
+         This step cannot be skipped or automated.
+Step 10: (Only on user confirmation) → medications/ + schedules/ documents created
+Step 11: onScheduleUpsert trigger → rolling-window reminder batch generated
+```
+
+**If user rejects:** ocrResults status set to 'rejected'. No medication record created. Job ends here.
+
+---
+
+## OpenAI API — Permitted Call Conditions
+
+OpenAI API calls are permitted ONLY in these three situations:
+
+```
+Condition 1: NEW MEDICATION ADDED
+  Trigger: User completes medication creation (manual or OCR-confirmed)
+  Query:   "Is [medication name] known to have interactions with [existing medications]?"
+  Output:  Informational text + mandatory safety disclaimer
+
+Condition 2: NEAR-TIME CONFLICT DETECTED
+  Trigger: Conflict detection algorithm flags two doses within 10–15 min threshold
+  Query:   "Can [med A] and [med B] be taken within [N] minutes of each other?"
+  Output:  Informational text + mandatory safety disclaimer
+
+Condition 3: EXPLICIT USER QUERY
+  Trigger: User taps "Can these be taken together?" button in UI
+  Query:   User-constructed query against their medication list
+  Output:  Informational text + mandatory safety disclaimer
+```
+
+**In all cases:**
+- Output MUST be wrapped in the fixed safety disclaimer template
+- Output MUST NOT be binary (no "safe" / "dangerous" verdict)
+- Output MUST include "consult your doctor" redirect
+- API key MUST NOT be in Flutter client code (Cloud Function only)
+
+---
+
+## Commands
+
+```bash
+# Run app (debug)
+flutter run
+
+# Run app on specific device
+flutter run -d <device-id>
+
+# Run all tests
+flutter test
+
+# Run tests with coverage
+flutter test --coverage
+
+# Build Android APK (release)
+flutter build apk --release
+
+# Build iOS (release, requires Mac + Xcode)
+flutter build ios --release
+
+# Analyze code
+flutter analyze
+
+# Format code
+dart format lib/
+
+# Generate code (freezed, injectable)
+dart run build_runner build --delete-conflicting-outputs
+
+# Watch mode (code generation)
+dart run build_runner watch --delete-conflicting-outputs
+
+# Deploy Cloud Functions (from functions/ directory)
+firebase deploy --only functions
+
+# Deploy Firestore rules
+firebase deploy --only firestore:rules
+
+# Deploy Storage rules
+firebase deploy --only storage
+```
+
+---
+
+## Code Style Rules
+
+### Clean Architecture Layer Boundaries
+
+```
+FORBIDDEN:
+  presentation/ → imports anything from data/
+  domain/       → imports anything from Flutter framework
+  domain/       → imports anything from Firebase
+
+ALLOWED:
+  presentation/ → imports from domain/ (entities, use cases)
+  data/         → imports from domain/ (repository interfaces)
+  data/         → imports from Firebase packages
+  services/     → may import from data/ and domain/
+```
+
+### File and Class Conventions
+
+- One class per file
+- Use cases: one public method (`call` or named verb), return `Either<Failure, T>` or `Stream<T>`
+- Entities: immutable (`@freezed` or `const` constructor)
+- Repository interfaces in `domain/repositories/`; implementations in `data/repositories/`
+- DTOs/models in `data/models/`; contain `fromJson`, `toJson`, `toEntity`, `fromEntity`
+- Services are singletons registered via `get_it`
+
+### Naming Conventions
+
+| Artifact | Convention | Example |
+|----------|-----------|---------|
+| Files | `snake_case.dart` | `add_medication_use_case.dart` |
+| Classes | `PascalCase` | `AddMedicationUseCase` |
+| Use cases | `{Verb}{Noun}UseCase` | `SnoozeReminderUseCase` |
+| Repositories (interface) | `{Noun}Repository` | `MedicationRepository` |
+| Repositories (impl) | `{Noun}RepositoryImpl` | `MedicationRepositoryImpl` |
+| Firestore paths | `lib/utils/constants/firestore_paths.dart` | `FirestorePaths.medications` |
+
+---
+
+## AI Output Policy
+
+All AI-generated content in SmartDoz — whether from OpenAI, rule-based algorithms,
+or personalization logic — is subject to these non-negotiable policies:
+
+1. **Informational only.** No output constitutes a medical recommendation, diagnosis,
+   or treatment instruction.
+
+2. **Hedged language required.** Use probabilistic, cautious phrasing:
+   - ✓ "Bu ilaçların birlikte kullanımı bazı durumlarda etkileşime yol açabilir."
+   - ✗ "Bu ilaçları birlikte kullanmayın." (imperative clinical instruction)
+
+3. **Mandatory disclaimer template.** Every AI response visible to the user MUST
+   end with (or include):
+   ```
+   ⚠️ Bu bilgi yalnızca genel bilgi amaçlıdır ve tıbbi tavsiye niteliği taşımaz.
+   Lütfen doktorunuza veya eczacınıza danışın.
+   ```
+
+4. **No binary verdicts.** Never output "safe" or "dangerous" as a standalone judgment.
+
+5. **Personalization suggestions are opt-in.** No behavioral change is applied
+   automatically. The user must explicitly confirm each suggestion in the UI.
+
+6. **Caregiver content is behavioral only.** Escalation notifications to caregivers
+   describe behavioral patterns (missed doses, inactivity) — never medication names,
+   dosages, conditions, or clinical assessments.
+
+---
+
+## Current Phase Status
+
+| Phase | Branch | Status |
+|-------|--------|--------|
+| 1 — Auth + User Profile | `feature/login` | 🔵 In Progress |
+| 2 — Medication CRUD | `feature/medications` | ⬜ Not started |
+| 3 — RRULE + Reminders | `feature/reminders` | ⬜ Not started |
+| 4 — OCR Pipeline | `feature/ocr` | ⬜ Not started |
+| 5 — AI Drug Interaction | `feature/ai-interaction` | ⬜ Not started |
+| 6 — FCM + Notifications | `feature/notifications` | ⬜ Not started |
+| 7 — Analytics | `feature/analytics` | ⬜ Not started |
+| 8 — Voice Assistant | `feature/voice` | ⬜ Not started |
+| 9 — Personalization | `feature/smart-features` | ⬜ Not started |

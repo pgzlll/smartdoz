@@ -40,7 +40,7 @@ class FirestoreReminderDatasource {
       final chunk = reminders.skip(i).take(chunkSize).toList();
       final batch = _firestore.batch();
       for (final reminder in chunk) {
-        final ref = _ref.doc();
+        final ref = reminder.id.isNotEmpty ? _ref.doc(reminder.id) : _ref.doc();
         batch.set(ref, ReminderModel(
           id: ref.id,
           uid: reminder.uid,

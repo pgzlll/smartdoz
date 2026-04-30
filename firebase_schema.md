@@ -1,0 +1,354 @@
+# SmartDoz — Firebase Schema
+
+## Firestore Collections Overview
+
+| Collection | Purpose | Writer | Readers |
+|------------|---------|--------|---------|
+| `users/{uid}` | User profile and preferences | Auth flow (client) | Modules 1, 7 |
+| `medications/{medId}` | Medication records | Module 1 (manual), Module 4 (OCR-confirmed) | Modules 2, 3, 5, 6, 7 |
+| `schedules/{scheduleId}` | RRULE-based dose schedules | Module 1 (alongside medication) | Module 2 |
+| `reminders/{reminderId}` | Per-dose reminder instances with FSM status | Module 2 (Cloud Function) | Modules 2, 5, 6 |
+| `doseEvents/{eventId}` | Immutable dose action log | Module 2 (client action) | Modules 6, 7 |
+| `ocrJobs/{jobId}` | OCR processing job tracker | Module 4 (client) | Cloud Function |
+| `ocrResults/{resultId}` | Parsed OCR output (awaiting user confirmation) | Cloud Function | Module 4 (client listener) |
+| `analyticsDaily/{uid_date}` | Pre-computed daily adherence metrics | Cloud Function (Module 6) | Modules 6, 7 |
+| `personalizationParams/{uid}` | AI-generated behavioral suggestions | Cloud Function (Module 7) | Module 2 |
+| `escalationEvents/{eventId}` | Caregiver escalation audit log | Cloud Function (Module 7) | Module 7 |
+| `fcm_tokens/{uid}` | FCM push token registry | Module 1 (client) | Cloud Function (Module 6) |
+
+---
+
+## Collection Schemas
+
+---
+
+### `users/{uid}`
+
+```
+{
+  uid:                string,           // Firebase Auth UID (document ID)
+  email:              string,
+  displayName:        string,
+  notificationPrefs: {
+    localEnabled:     boolean,
+    fcmEnabled:       boolean,
+    defaultSnoozeMins: number,          // default: 10
+    language:         string,           // 'tr' | 'en'
+    speechRate:       number            // TTS rate, 0.5–2.0
+  },
+  caregiverContact: {
+    name:             string | null,
+    phone:            string | null,
+    email:            string | null,
+    consentGiven:     boolean           // MUST be true before any escalation
+  } | null,
+  createdAt:          Timestamp
+}
+```
+
+**Security rule:** Read/write only when `request.auth.uid == uid`
+
+---
+
+### `medications/{medId}`
+
+```
+{
+  medId:        string,                 // Auto-generated document ID
+  uid:          string,                 // Owner user UID
+  name:         string,
+  dosage:       string,                 // e.g. "500mg", "10ml"
+  frequency:    string,                 // e.g. "1x2", "2x3"
+  usageTime:    string[],              // e.g. ["08:00", "20:00"]
+  duration: {
+    startDate:  Timestamp,
+    endDate:    Timestamp | null        // null = ongoing
+  },
+  expiryDate:   Timestamp | null,
+  stock: {
+    initial:    number,                 // original quantity
+    perDose:    number,                 // units consumed per dose taken
+    current:    number,                 // decremented on TAKEN event; floor = 0
+    minThreshold: number,              // alert when current <= minThreshold
+    lastUpdated:  Timestamp
+  },
+  source:       'manual' | 'ocr',      // how the record was created
+  createdAt:    Timestamp
+}
+```
+
+**Stock rule:** `current` is decremented by `perDose` on each `TAKEN` doseEvent. Never goes below 0. Stock alerts route through Module 2 notification infrastructure.
+
+**Security rule:** Read/write only when `request.auth.uid == resource.data.uid`
+
+---
+
+### `schedules/{scheduleId}`
+
+```
+{
+  scheduleId:     string,
+  uid:            string,
+  medId:          string,             // ref to medications/{medId}
+  rruleString:    string,             // RFC 5545 RRULE, e.g. "FREQ=DAILY;BYHOUR=8,20"
+  startDate:      Timestamp,
+  endDate:        Timestamp | null,
+  generatedUntil: Timestamp,          // rolling-window high-water mark
+  createdAt:      Timestamp
+}
+```
+
+**Rolling window:** `onScheduleUpsert` Cloud Function generates reminders from `generatedUntil` to `now + 7 days`, then updates `generatedUntil`.
+
+---
+
+### `reminders/{reminderId}`
+
+```
+{
+  reminderId:   string,
+  uid:          string,
+  medId:        string,
+  scheduleId:   string,
+  plannedAt:    Timestamp,            // computed from RRULE expansion
+  status:       'PENDING'
+               | 'NOTIFIED'
+               | 'SNOOZED'
+               | 'ACKED'
+               | 'MISSED',
+  sentAt:       Timestamp | null,     // when notification was dispatched
+  ackedAt:      Timestamp | null,     // when user confirmed TAKEN
+  snoozedUntil: Timestamp | null,     // next fire time after snooze
+  snoozeCount:  number,               // default 0
+  missedAt:     Timestamp | null      // when grace period expired
+}
+```
+
+**FSM transitions:**
+```
+PENDING ──(notification sent)──► NOTIFIED
+NOTIFIED ──(user takes dose)───► ACKED
+NOTIFIED ──(user snoozes)──────► SNOOZED
+NOTIFIED ──(grace expired)─────► MISSED
+SNOOZED  ──(re-notification)───► NOTIFIED
+```
+
+---
+
+### `doseEvents/{eventId}`
+
+```
+{
+  eventId:         string,            // Auto-generated
+  uid:             string,
+  reminderId:      string,
+  medId:           string,
+  action:          'taken' | 'skipped' | 'snoozed',
+  eventAt:         Timestamp,
+  clientRequestId: string,            // idempotency key (UUID generated client-side)
+  immutable:       true               // never updated after creation
+}
+```
+
+**Immutability rule:** Firestore security rules deny all `update` and `delete` on this collection. Records are append-only. `clientRequestId` prevents duplicate writes.
+
+---
+
+### `ocrJobs/{jobId}`
+
+```
+{
+  jobId:            string,
+  uid:              string,
+  imageStoragePath: string,           // Cloud Storage path: users/{uid}/ocr/{jobId}.jpg
+  status:           'queued' | 'processing' | 'done' | 'failed',
+  errorMessage:     string | null,
+  createdAt:        Timestamp,
+  updatedAt:        Timestamp
+}
+```
+
+---
+
+### `ocrResults/{resultId}`
+
+```
+{
+  resultId:   string,
+  jobId:      string,                 // ref to ocrJobs/{jobId}
+  uid:        string,
+  extractedFields: {
+    name:       string | null,
+    dosage:     string | null,
+    frequency:  string | null,
+    schedule:   string[] | null       // parsed time slots
+  },
+  fuzzyMatches: {
+    [fieldName: string]: [
+      { candidate: string, score: number }  // score: 0.0–1.0 Levenshtein ratio
+    ]
+  },
+  status:      'pending_user_confirmation' | 'confirmed' | 'rejected',
+  confirmedAt: Timestamp | null,
+  createdAt:   Timestamp
+}
+```
+
+**Mandatory step:** Client displays this document for user review. A medication record is created in `medications/` ONLY when `status` is set to `confirmed` by an explicit user action.
+
+---
+
+### `analyticsDaily/{uid_date}`
+
+Document ID format: `{uid}_{YYYY-MM-DD}`
+
+```
+{
+  uid:              string,
+  date:             string,           // "YYYY-MM-DD"
+  plannedCount:     number,
+  takenCount:       number,
+  missedCount:      number,
+  skippedCount:     number,
+  snoozeCount:      number,
+  adherenceRate:    number,           // takenCount / plannedCount, 0.0–1.0
+  avgSnoozeMinutes: number,
+  updatedAt:        Timestamp
+}
+```
+
+**Computation rule:** Written exclusively by `updateAnalytics` Cloud Function. Client never writes to this collection.
+
+---
+
+### `personalizationParams/{uid}`
+
+```
+{
+  uid:            string,             // document ID = uid
+  suggestedTimeShifts: {
+    [medId: string]: number           // offset in minutes, bounded ± max shift
+  },
+  secondaryReminderSuggestions: {
+    [medId: string]: boolean
+  },
+  voiceReadoutSuggestions: {
+    [medId: string]: boolean
+  },
+  escalationSettings: {
+    enabled:              boolean,
+    consecutiveMissedThreshold: number,  // e.g. 3
+    lowAdherenceThreshold:      number,  // e.g. 0.5 (50%)
+    caregiverRef:         string | null  // users/{uid}.caregiverContact reference
+  },
+  lastUpdated:    Timestamp
+}
+```
+
+**Application rule:** All `suggested*` fields are presented as user-facing suggestions only. No change is applied until user explicitly confirms. Module 2 reads applied (confirmed) shifts, not raw suggestions.
+
+---
+
+### `escalationEvents/{eventId}`
+
+```
+{
+  eventId:             string,
+  uid:                 string,
+  triggeredAt:         Timestamp,
+  reason:              'consecutive_missed' | 'low_adherence' | 'extended_inactivity',
+  consecutiveMissed:   number | null,
+  adherenceRate:       number | null,
+  caregiverNotified:   boolean,
+  notifiedAt:          Timestamp | null,
+  resolvedAt:          Timestamp | null,
+  resolvedBy:          'user' | 'system' | null
+}
+```
+
+**Privacy rule:** Escalation messages to caregiver contain behavioral status ONLY (e.g., "medications were missed"). No medication names, dosages, or diagnoses.
+
+---
+
+### `fcm_tokens/{uid}`
+
+```
+{
+  uid:    string,
+  tokens: [
+    {
+      token:     string,
+      platform:  'ios' | 'android',
+      updatedAt: Timestamp
+    }
+  ]
+}
+```
+
+---
+
+## Cloud Storage Structure
+
+```
+users/{uid}/
+└── ocr/
+    └── {jobId}.jpg     # Uploaded by client on OCR job creation
+```
+
+**Access rule:** Read/write only for authenticated users where path prefix matches `users/{request.auth.uid}/`
+
+---
+
+## Firestore Index Requirements
+
+| Collection | Index fields | Query purpose |
+|------------|-------------|---------------|
+| `medications` | `uid` ASC, `createdAt` DESC | Medication list per user |
+| `reminders` | `uid` ASC, `plannedAt` ASC | Calendar range queries |
+| `reminders` | `uid` ASC, `status` ASC, `plannedAt` ASC | Pending reminder dispatch |
+| `doseEvents` | `uid` ASC, `medId` ASC, `eventAt` DESC | Per-medication history |
+| `doseEvents` | `uid` ASC, `eventAt` ASC | Analytics window queries |
+| `analyticsDaily` | `uid` ASC, `date` DESC | Dashboard time range |
+| `ocrJobs` | `uid` ASC, `status` ASC, `createdAt` DESC | Job status polling |
+
+---
+
+## Firestore Security Rules Summary
+
+```javascript
+// Abbreviated — full rules.json generated separately
+
+match /users/{uid} {
+  allow read, write: if request.auth.uid == uid;
+}
+
+match /medications/{medId} {
+  allow read, write: if request.auth.uid == resource.data.uid;
+}
+
+match /doseEvents/{eventId} {
+  allow create: if request.auth.uid == request.resource.data.uid;
+  allow read:   if request.auth.uid == resource.data.uid;
+  allow update, delete: if false;   // IMMUTABLE
+}
+
+match /ocrResults/{resultId} {
+  allow read: if request.auth.uid == resource.data.uid;
+  allow write: if false;            // Cloud Function only
+}
+
+match /analyticsDaily/{docId} {
+  allow read: if request.auth.uid == resource.data.uid;
+  allow write: if false;            // Cloud Function only
+}
+
+match /personalizationParams/{uid} {
+  allow read: if request.auth.uid == uid;
+  allow write: if false;            // Cloud Function only
+}
+
+match /escalationEvents/{eventId} {
+  allow read: if request.auth.uid == resource.data.uid;
+  allow write: if false;            // Cloud Function only
+}
+```

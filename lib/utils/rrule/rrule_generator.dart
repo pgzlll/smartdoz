@@ -14,14 +14,35 @@ class RruleGenerator {
     required DateTime to,
   }) {
     final params = _parseRrule(rruleString);
+    final occurrences = <DateTime>[];
+
+    if (params.containsKey('BYTIME')) {
+      final times = params['BYTIME']!.split(',');
+      var current = DateTime(from.year, from.month, from.day);
+      while (current.isBefore(to)) {
+        for (final timeStr in times) {
+          final parts = timeStr.split(':');
+          if (parts.length == 2) {
+            final hour = int.tryParse(parts[0]) ?? 0;
+            final minute = int.tryParse(parts[1]) ?? 0;
+            final dt = DateTime(current.year, current.month, current.day, hour, minute);
+            if (!dt.isBefore(from) && dt.isBefore(to)) {
+              occurrences.add(dt);
+            }
+          }
+        }
+        current = current.add(const Duration(days: 1));
+      }
+      occurrences.sort();
+      return occurrences;
+    }
+
     final freq = params['FREQ'] ?? 'DAILY';
     final hours = (params['BYHOUR'] ?? '8')
         .split(',')
         .map(int.parse)
         .toList();
     final minute = int.tryParse(params['BYMINUTE'] ?? '0') ?? 0;
-
-    final occurrences = <DateTime>[];
 
     if (freq == 'DAILY') {
       var current = DateTime(from.year, from.month, from.day);

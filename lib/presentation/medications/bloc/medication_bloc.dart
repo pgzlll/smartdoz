@@ -61,7 +61,9 @@ class MedicationBloc extends Bloc<MedicationEvent, MedicationState> {
         medication: saved,
       );
 
+      final currentMeds = state is MedicationLoaded ? (state as MedicationLoaded).medications : <Medication>[];
       emit(const MedicationActionSuccess('İlaç başarıyla eklendi.'));
+      emit(MedicationLoaded(currentMeds));
     } on MedicationFailure catch (e) {
       emit(MedicationError(e.message));
     } catch (e) {
@@ -79,7 +81,9 @@ class MedicationBloc extends Bloc<MedicationEvent, MedicationState> {
         medication: updated,
       );
 
+      final currentMeds = state is MedicationLoaded ? (state as MedicationLoaded).medications : <Medication>[];
       emit(const MedicationActionSuccess('İlaç güncellendi.'));
+      emit(MedicationLoaded(currentMeds));
     } on MedicationFailure catch (e) {
       emit(MedicationError(e.message));
     } catch (e) {
@@ -90,8 +94,15 @@ class MedicationBloc extends Bloc<MedicationEvent, MedicationState> {
   Future<void> _onDeleted(
       MedicationDeleted event, Emitter<MedicationState> emit) async {
     try {
+      // Önce ilaçla ilgili tüm hatırlatıcıları ve OS alarmlarını temizle
+      await _scheduler.deleteAllRemindersForMedication(event.medicationId);
+      
+      // Sonra ilacı ve schedule'ı sil
       await _delete(event.medicationId);
+      
+      final currentMeds = state is MedicationLoaded ? (state as MedicationLoaded).medications : <Medication>[];
       emit(const MedicationActionSuccess('İlaç silindi.'));
+      emit(MedicationLoaded(currentMeds));
     } on MedicationFailure catch (e) {
       emit(MedicationError(e.message));
     } catch (e) {

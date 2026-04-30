@@ -1,7 +1,61 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:timezone/data/latest_all.dart' as tz_init;
 
+import '../../app/di.dart';
+import '../../app/firebase_options.dart';
 import '../../domain/entities/reminder.dart';
+import '../../domain/usecases/reminders/acknowledge_reminder_use_case.dart';
+import '../../domain/usecases/reminders/snooze_reminder_use_case.dart';
+import '../../domain/repositories/reminder_repository.dart';
+
+@pragma('vm:entry-point')
+void notificationTapBackground(NotificationResponse response) async {
+  final payload = response.payload;
+  if (payload == null) return;
+
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  }
+  
+  if (!sl.isRegistered<ReminderRepository>()) {
+    await setupDependencies();
+    tz_init.initializeTimeZones();
+  }
+
+  // Firebase Auth'un diskten kullanıcı oturumunu yüklemesini bekle (Cold Start için)
+  if (FirebaseAuth.instance.currentUser == null) {
+    try {
+      await FirebaseAuth.instance.authStateChanges().firstWhere((user) => user != null).timeout(const Duration(seconds: 2));
+    } catch (_) {}
+  }
+
+  if (response.actionId == 'action_taken') {
+    try {
+      final ack = sl<AcknowledgeReminderUseCase>();
+      await ack(payload);
+      await LocalNotificationService.instance.cancelReminder(payload);
+    } catch (_) {}
+  } else if (response.actionId == 'action_snooze') {
+    try {
+      final snooze = sl<SnoozeReminderUseCase>();
+      await snooze(reminderId: payload, snoozeMinutes: 10);
+      await LocalNotificationService.instance.cancelReminder(payload);
+      
+      final repo = sl<ReminderRepository>();
+      final reminder = await repo.getReminder(payload);
+      if (reminder != null && reminder.snoozedUntil != null) {
+        final rescheduled = reminder.copyWith(plannedAt: reminder.snoozedUntil!);
+        await LocalNotificationService.instance.scheduleReminder(rescheduled);
+      }
+    } catch (_) {}
+  }
+}
 
 class LocalNotificationService {
   LocalNotificationService._();
@@ -27,6 +81,7 @@ class LocalNotificationService {
     await _plugin.initialize(
       const InitializationSettings(android: androidSettings, iOS: iosSettings),
       onDidReceiveNotificationResponse: _onNotificationTap,
+      onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
     );
 
     // ŞİMDİLİK BURAYI YORUMA ALDIK (Bildirimlerin sessizce çökmesini engellemek için)
@@ -61,12 +116,12 @@ class LocalNotificationService {
             AndroidNotificationAction(
               'action_taken',
               'Aldım ✓',
-              showsUserInterface: true,
+              showsUserInterface: false,
             ),
             AndroidNotificationAction(
               'action_snooze',
               'Ertele',
-              showsUserInterface: true,
+              showsUserInterface: false,
             ),
           ],
         ),
@@ -74,7 +129,7 @@ class LocalNotificationService {
           categoryIdentifier: 'medication_reminder',
         ),
       ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.alarmClock,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       payload: reminder.id,
@@ -93,14 +148,38 @@ class LocalNotificationService {
     for (final reminder in reminders) {
       if (reminder.status == ReminderStatus.pending) {
         await scheduleReminder(reminder);
+      } else if (reminder.status == ReminderStatus.snoozed && reminder.snoozedUntil != null) {
+        final rescheduled = reminder.copyWith(plannedAt: reminder.snoozedUntil!);
+        await scheduleReminder(rescheduled);
       }
     }
   }
 
-  void _onNotificationTap(NotificationResponse response) {
-    // payload = reminderId — Phase 6'da FCM action handler ile genişletilecek
-    // ignore: avoid_print
-    print('Bildirime tıklandı: ${response.payload}');
+  void _onNotificationTap(NotificationResponse response) async {
+    final payload = response.payload;
+    if (payload == null) return;
+    
+    if (response.actionId == 'action_taken') {
+      try {
+        final ack = sl<AcknowledgeReminderUseCase>();
+        await ack(payload);
+        await cancelReminder(payload);
+      } catch (_) {}
+    } else if (response.actionId == 'action_snooze') {
+      try {
+        final snooze = sl<SnoozeReminderUseCase>();
+        await snooze(reminderId: payload, snoozeMinutes: 10);
+        await cancelReminder(payload);
+        
+        // UI stream'i arka planda aktif olmayabileceği için manuel olarak yeniden kuruyoruz
+        final repo = sl<ReminderRepository>();
+        final reminder = await repo.getReminder(payload);
+        if (reminder != null && reminder.snoozedUntil != null) {
+          final rescheduled = reminder.copyWith(plannedAt: reminder.snoozedUntil!);
+          await scheduleReminder(rescheduled);
+        }
+      } catch (_) {}
+    }
   }
 
   int _notificationId(String reminderId) =>

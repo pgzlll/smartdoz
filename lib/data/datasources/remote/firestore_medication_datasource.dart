@@ -69,7 +69,21 @@ class FirestoreMedicationDatasource {
   }
 
   Future<MedicationModel> updateMedication(MedicationModel model) async {
-    await _medsRef.doc(model.id).update(model.toFirestore());
+    final batch = _firestore.batch();
+    
+    batch.update(_medsRef.doc(model.id), model.toFirestore());
+    
+    // schedules/ dokümanını da güncelle
+    final schedules = await _schedulesRef.where('medId', isEqualTo: model.id).get();
+    for (final doc in schedules.docs) {
+      batch.update(doc.reference, {
+        'rruleString': _buildRruleString(model.usageTimes),
+        'startDate': model.duration.toMap()['startDate'],
+        'endDate': model.duration.toMap()['endDate'],
+      });
+    }
+    
+    await batch.commit();
     return model;
   }
 

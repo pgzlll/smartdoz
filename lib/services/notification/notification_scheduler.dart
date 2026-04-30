@@ -26,7 +26,7 @@ class NotificationScheduler {
 
   Future<void> generateRemindersForMedication({
     required Medication medication,
-    int windowDays = 7,
+    int windowDays = 30,
   }) async {
     // İlaca ait schedule dokümanını bul
     final scheduleSnap = await _firestore
@@ -54,7 +54,7 @@ class NotificationScheduler {
 
     final reminders = occurrences
         .map((dt) => Reminder(
-              id: '',
+              id: _firestore.collection(FirestorePaths.reminders).doc().id,
               uid: medication.uid,
               medId: medication.id,
               scheduleId: scheduleId,
@@ -76,10 +76,10 @@ class NotificationScheduler {
 
   Future<void> regenerateRemindersForMedication({
     required Medication medication,
-    int windowDays = 7,
+    int windowDays = 30,
   }) async {
-    // Önce bu ilaca ait gelecekteki PENDING reminder'ları sil
-    await _deletePendingReminders(medication.id);
+    // Önce bu ilaca ait gelecekteki reminder'ları sil (tarihçeyi koru)
+    await _deleteFutureReminders(medication.id);
 
     // Yenilerini oluştur
     await generateRemindersForMedication(
@@ -106,13 +106,12 @@ class NotificationScheduler {
     await _notifService.scheduleReminder(rescheduled);
   }
 
-  // ── Private Helpers ────────────────────────────────────────────────────────
+  // ── İlaç Silinince Tüm Reminder'ları Temizle ──────────────────────────────
 
-  Future<void> _deletePendingReminders(String medId) async {
+  Future<void> deleteAllRemindersForMedication(String medId) async {
     final snap = await _firestore
         .collection(FirestorePaths.reminders)
         .where('medId', isEqualTo: medId)
-        .where('status', isEqualTo: 'pending')
         .get();
 
     if (snap.docs.isEmpty) return;
@@ -121,6 +120,38 @@ class NotificationScheduler {
     for (var i = 0; i < snap.docs.length; i += chunkSize) {
       final batch = _firestore.batch();
       final chunk = snap.docs.skip(i).take(chunkSize);
+      for (final doc in chunk) {
+        batch.delete(doc.reference);
+        await _notifService.cancelReminder(doc.id);
+      }
+      await batch.commit();
+    }
+  }
+
+  // ── Private Helpers ────────────────────────────────────────────────────────
+
+  Future<void> _deleteFutureReminders(String medId) async {
+    final snap = await _firestore
+        .collection(FirestorePaths.reminders)
+        .where('medId', isEqualTo: medId)
+        .get();
+
+    if (snap.docs.isEmpty) return;
+
+    final now = DateTime.now();
+    final futureDocs = snap.docs.where((doc) {
+      final data = doc.data();
+      if (!data.containsKey('plannedAt')) return false;
+      final plannedAt = (data['plannedAt'] as Timestamp).toDate();
+      return plannedAt.isAfter(now);
+    }).toList();
+
+    if (futureDocs.isEmpty) return;
+
+    const chunkSize = 400;
+    for (var i = 0; i < futureDocs.length; i += chunkSize) {
+      final batch = _firestore.batch();
+      final chunk = futureDocs.skip(i).take(chunkSize);
       for (final doc in chunk) {
         batch.delete(doc.reference);
         // OS bildirimini de iptal et
@@ -132,19 +163,7 @@ class NotificationScheduler {
 
   /// Saatleri ve Dakikaları Dinamik Olarak Alan RRULE Oluşturucu
   String _buildRruleString(List<String> usageTimes) {
-    // Saatleri topla (Örn: 08, 15)
-    final hours = usageTimes
-        .map((t) => int.parse(t.split(':')[0]))
-        .toSet()
-        .join(',');
-    
-    // Dakikaları topla (Örn: 00, 42)
-    final minutes = usageTimes
-        .map((t) => int.parse(t.split(':')[1]))
-        .toSet()
-        .join(',');
-
-    // BYMINUTE=0 yerine BYMINUTE=$minutes kullanarak hatayı çözdük
-    return 'FREQ=DAILY;BYHOUR=$hours;BYMINUTE=$minutes;BYSECOND=0';
+    final times = usageTimes.join(',');
+    return 'FREQ=DAILY;BYTIME=$times';
   }
 }
