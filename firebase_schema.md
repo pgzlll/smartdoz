@@ -15,6 +15,8 @@
 | `personalizationParams/{uid}` | AI-generated behavioral suggestions | Cloud Function (Module 7) | Module 2 |
 | `escalationEvents/{eventId}` | Caregiver escalation audit log | Cloud Function (Module 7) | Module 7 |
 | `fcm_tokens/{uid}` | FCM push token registry | Module 1 (client) | Cloud Function (Module 6) |
+| `interactions/{interactionId}` | Cached AI drug interaction checks | Cloud Function | Client |
+| `ai_summaries/{medId}` | Cached AI drug leaflet summaries | Cloud Function | Client |
 
 ---
 
@@ -284,6 +286,38 @@ Document ID format: `{uid}_{YYYY-MM-DD}`
   ]
 }
 ```
+
+---
+
+### `interactions/{interactionId}`
+
+```
+{
+  interactionId: string,
+  medIds:        string[],           // Array of medIds compared
+  warningLevel:  'none' | 'low' | 'high',
+  aiMessage:     string,             // Contains disclaimer
+  createdAt:     Timestamp
+}
+```
+
+**Caching rule:** Queried by client before calling OpenAI API to reduce costs.
+
+---
+
+### `ai_summaries/{medId}`
+
+```
+{
+  medId:         string,             // Document ID matches medication ID
+  uid:           string,
+  summaryText:   string,             // AI generated summary of prospectus
+  disclaimer:    string,             // Mandatory medical disclaimer
+  createdAt:     Timestamp
+}
+```
+
+**Caching rule:** If document exists, UI displays this instead of triggering OpenAI again.
 
 ---
 

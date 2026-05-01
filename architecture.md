@@ -50,6 +50,7 @@ Module 2 ──writes──► reminders/ · doseEvents/
 
 Module 3 ──reads───► medications/ · schedules/
          ──calls───► OpenAI API (3 trigger conditions only)
+         ──writes──► interactions/ · ai_summaries/
 
 Module 4 ──writes──► ocrJobs/ · ocrResults/ · (medications/ after confirmation)
          ──reads───► Cloud Storage

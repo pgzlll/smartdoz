@@ -30,7 +30,7 @@ Computer Engineering Department.
 | `feature/medications` | Phase 2 — Medication CRUD + Firestore schema |
 | `feature/reminders` | Phase 3 — RRULE + local notifications |
 | `feature/ocr` | Phase 4 — OCR pipeline + confirmation UI |
-| `feature/ai-interaction` | Phase 5 — Drug interaction + conflict detection |
+| `feature/ai-interaction` | Phase 5 — Drug summarization + interaction + conflict detection |
 | `feature/notifications` | Phase 6 — FCM + hybrid notification architecture |
 | `feature/analytics` | Phase 7 — FSM logging + analytics dashboard |
 | `feature/voice` | Phase 8 — TTS + STT + intent matching |
@@ -412,7 +412,7 @@ or personalization logic — is subject to these non-negotiable policies:
 | 2 — Medication CRUD | `feature/medications` | ⬜ Not started |
 | 3 — RRULE + Reminders | `feature/reminders` | ⬜ Not started |
 | 4 — OCR Pipeline | `feature/ocr` | ⬜ Not started |
-| 5 — AI Drug Interaction | `feature/ai-interaction` | ⬜ Not started |
+| 5 — AI Drug Summarization + Interaction + Conflict Detection | `feature/ai-interaction` | ⬜ Not started |
 | 6 — FCM + Notifications | `feature/notifications` | ⬜ Not started |
 | 7 — Analytics | `feature/analytics` | ⬜ Not started |
 | 8 — Voice Assistant | `feature/voice` | ⬜ Not started |

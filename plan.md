@@ -92,7 +92,7 @@ SmartDoz is an intelligent medication management system designed to help patient
 
 ---
 
-### Phase 5 — AI Drug Summarization & Interaction (`feature/ai-interaction`)
+### Phase 5 — AI Drug Summarization + Interaction + Conflict Detection (`feature/ai-interaction`)
 **Goal:** Detect near-time scheduling conflicts and provide AI-generated interaction information on explicit triggers only. Additionally, make complex medication leaflets (prospektüs) understandable using ChatGPT/NLP.
 
 **Deliverables:**
