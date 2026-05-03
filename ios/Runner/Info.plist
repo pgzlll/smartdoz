@@ -71,5 +71,14 @@
 		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>
+	<!-- Kamera — OCR ilaç etiketi taraması için -->
+	<key>NSCameraUsageDescription</key>
+	<string>SmartDoz, ilaç etiketini okumak için kameranıza erişmek istiyor.</string>
+	<!-- Fotoğraf Kütüphanesi — galeriden ilaç fotoğrafı seçimi için -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SmartDoz, ilaç fotoğrafı seçmek için fotoğraf kitaplığınıza erişmek istiyor.</string>
+	<!-- Bildirimler — ilaç hatırlatıcıları için -->
+	<key>NSUserNotificationUsageDescription</key>
+	<string>SmartDoz, ilaç alma zamanınızı hatırlatmak için bildirim göndermek istiyor.</string>
 </dict>
 </plist>

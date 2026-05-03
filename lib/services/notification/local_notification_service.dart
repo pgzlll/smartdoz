@@ -88,6 +88,26 @@ class LocalNotificationService {
       requestAlertPermission: true,
       requestBadgePermission: true,
       requestSoundPermission: true,
+      // iOS bildirim kategorisi — 'Aldım' ve 'Ertele' butonları için zorunlu
+      notificationCategories: [
+        DarwinNotificationCategory(
+          'medication_reminder',
+          actions: [
+            DarwinNotificationAction.plain(
+              'action_taken',
+              'Aldım ✓',
+              // foreground: false → uygulamayı ön plana taşımaz
+              options: <DarwinNotificationActionOption>{},
+            ),
+            DarwinNotificationAction.plain(
+              'action_snooze',
+              'Ertele',
+              options: <DarwinNotificationActionOption>{},
+            ),
+          ],
+          options: <DarwinNotificationCategoryOption>{},
+        ),
+      ],
     );
 
     await _plugin.initialize(
