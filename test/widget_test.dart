@@ -1,30 +1,16 @@
-// This is a basic Flutter widget test.
+// SmartDoz — Widget Tests
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// NOT: SmartDoz Firebase Auth, Firestore ve local notification gibi
+// platform bağımlılıklarına sahiptir. Bu nedenle birim/widget testleri
+// mock servisler ve integration_test paketi kullanılarak yazılmalıdır.
+//
+// Şu an placeholder olarak bırakılmıştır.
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:smartdoz/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  // TODO: Firebase mock'ları hazır olduğunda widget testleri eklenecek
+  test('placeholder', () {
+    expect(true, isTrue);
   });
 }

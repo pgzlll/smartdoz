@@ -15,7 +15,7 @@ dependencies:
   firebase_core: ^3.6.0
   firebase_auth: ^5.3.1
   cloud_firestore: ^5.4.4
-  firebase_storage: ^12.3.2
+  firebase_storage: ^12.3.2  # Şu an kullanılmıyor — ileride FCM için gerekebilir
   firebase_messaging: ^15.1.3
   google_sign_in: ^6.2.1
 
@@ -43,7 +43,7 @@ dependencies:
 
   # OCR Pipeline — On-Device ML Kit (Phase 4)
   image_picker: ^1.1.2
-  google_mlkit_text_recognition: ^0.15.1
+  google_mlkit_text_recognition: ^0.13.1  # 0.15.x Dart >=3.8 gerektiriyor
 
   # Local Cache
   hive_flutter: ^1.1.0
