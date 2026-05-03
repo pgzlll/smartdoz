@@ -43,7 +43,7 @@ dependencies:
 
   # OCR Pipeline — On-Device ML Kit (Phase 4)
   image_picker: ^1.1.2
-  google_mlkit_text_recognition: ^0.13.0
+  google_mlkit_text_recognition: ^0.15.1
 
   # Local Cache
   hive_flutter: ^1.1.0
