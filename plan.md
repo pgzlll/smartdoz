@@ -72,6 +72,26 @@ SmartDoz is an intelligent medication management system designed to help patient
 
 ---
 
+### Phase 3.5 — Stock Control + Low-Stock Notifications (`feature/reminders`)
+**Goal:** Decrement medication stock on each TAKEN dose event and alert the user when stock falls below the minimum threshold.
+
+**Deliverables:**
+- `DecrementStockUseCase`: decrements `stock.current` by `stock.perDose` on each ACKED reminder
+- Stock is decremented client-side on the TAKEN action; floor is 0
+- Low-stock local notification when `stock.current <= stock.minThreshold`
+- Out-of-stock local notification when `stock.current == 0`
+- `StockNotificationService`: triggers `flutter_local_notifications` on threshold breach
+- Stock indicator badge on medication list screen (amber = low, red = empty)
+
+**Acceptance criteria:**
+- Stock never goes below 0
+- Low-stock notification fires exactly once per threshold breach (not on every dose)
+- Out-of-stock notification fires when stock reaches 0
+- Stock decrement does NOT affect reminder FSM state (independent operation)
+- No automatic medication re-order or external API calls
+
+---
+
 ### Phase 4 — OCR Pipeline + User Confirmation UI (`feature/ocr`)
 **Goal:** Allow medication labels to be scanned; extracted data requires mandatory user confirmation before any record is created.
 

@@ -11,8 +11,9 @@ final class ReminderDaySelected extends ReminderEvent {
 }
 
 final class ReminderAcknowledged extends ReminderEvent {
-  const ReminderAcknowledged(this.reminderId);
+  const ReminderAcknowledged({required this.reminderId, required this.medId});
   final String reminderId;
+  final String medId; // Stok düşümü için gerekli (Phase 3.5)
 }
 
 final class ReminderSnoozed extends ReminderEvent {

@@ -6,11 +6,11 @@
 |------------|---------|--------|---------|
 | `users/{uid}` | User profile and preferences | Auth flow (client) | Modules 1, 7 |
 | `medications/{medId}` | Medication records | Module 1 (manual), Module 4 (OCR-confirmed) | Modules 2, 3, 5, 6, 7 |
-| `schedules/{scheduleId}` | RRULE-based dose schedules | Module 1 (alongside medication) | Module 2 |
-| `reminders/{reminderId}` | Per-dose reminder instances with FSM status | Module 2 (Cloud Function) | Modules 2, 5, 6 |
+| `schedules/{scheduleId}` | RRULE-based dose schedules | Module 1 alongside medication (client batch) | Module 2 |
+| `reminders/{reminderId}` | Per-dose reminder instances with FSM status | **Client** (NotificationScheduler) | Modules 2, 5, 6 |
 | `doseEvents/{eventId}` | Immutable dose action log | Module 2 (client action) | Modules 6, 7 |
-| `ocrJobs/{jobId}` | OCR processing job tracker | Module 4 (client) | Cloud Function |
-| `ocrResults/{resultId}` | Parsed OCR output (awaiting user confirmation) | Cloud Function | Module 4 (client listener) |
+| `ocrJobs/{jobId}` | **[DEPRECATED]** OCR job tracker — replaced by on-device ML Kit | ~~Cloud Function~~ | Unused |
+| `ocrResults/{resultId}` | Parsed OCR output (awaiting user confirmation) | **Client** (ML Kit on-device, OcrBloc) | Module 4 (client) |
 | `analyticsDaily/{uid_date}` | Pre-computed daily adherence metrics | Cloud Function (Module 6) | Modules 6, 7 |
 | `personalizationParams/{uid}` | AI-generated behavioral suggestions | Cloud Function (Module 7) | Module 2 |
 | `escalationEvents/{eventId}` | Caregiver escalation audit log | Cloud Function (Module 7) | Module 7 |
@@ -80,6 +80,11 @@
 ```
 
 **Stock rule:** `current` is decremented by `perDose` on each `TAKEN` doseEvent. Never goes below 0. Stock alerts route through Module 2 notification infrastructure.
+
+**Low-stock notification trigger (client-side, Phase 3.5):**
+- `current <= minThreshold` → fires local notification ID `2000 + medId.hashCode` (amber warning)
+- `current == 0`           → fires local notification ID `3000 + medId.hashCode` (red alert)
+- Each threshold is checked once per TAKEN event; duplicate suppressed by notification ID
 
 **Security rule:** Read/write only when `request.auth.uid == resource.data.uid`
 

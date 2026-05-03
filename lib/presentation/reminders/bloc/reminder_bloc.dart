@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../domain/entities/reminder.dart';
@@ -7,6 +8,7 @@ import '../../../domain/repositories/reminder_repository.dart';
 import '../../../domain/usecases/reminders/acknowledge_reminder_use_case.dart';
 import '../../../domain/usecases/reminders/get_reminders_for_day_use_case.dart';
 import '../../../domain/usecases/reminders/snooze_reminder_use_case.dart';
+import '../../../domain/usecases/stock/decrement_stock_use_case.dart';
 import '../../../services/notification/local_notification_service.dart';
 import '../../../services/notification/notification_scheduler.dart';
 
@@ -19,10 +21,12 @@ class ReminderBloc extends Bloc<ReminderEvent, ReminderState> {
     required AcknowledgeReminderUseCase acknowledgeReminder,
     required SnoozeReminderUseCase snoozeReminder,
     required NotificationScheduler scheduler,
+    required DecrementStockUseCase decrementStock,
   })  : _getForDay = getRemindersForDay,
         _acknowledge = acknowledgeReminder,
         _snooze = snoozeReminder,
-        _scheduler = scheduler, // di.dart bozulmasın diye tutuyoruz ama kullanmıyoruz
+        _scheduler = scheduler,
+        _decrementStock = decrementStock,
         super(const ReminderInitial()) {
     on<ReminderDaySelected>(_onDaySelected);
     on<ReminderAcknowledged>(_onAcknowledged);
@@ -33,6 +37,7 @@ class ReminderBloc extends Bloc<ReminderEvent, ReminderState> {
   final AcknowledgeReminderUseCase _acknowledge;
   final SnoozeReminderUseCase _snooze;
   final NotificationScheduler _scheduler;
+  final DecrementStockUseCase _decrementStock;
 
   Future<void> _onDaySelected(
       ReminderDaySelected event, Emitter<ReminderState> emit) async {
@@ -53,11 +58,27 @@ class ReminderBloc extends Bloc<ReminderEvent, ReminderState> {
 
   Future<void> _onAcknowledged(
       ReminderAcknowledged event, Emitter<ReminderState> emit) async {
+    // Mevcut state'i sakla — success sonrası hemen geri yükleyeceğiz (flicker fix)
+    final previousState = state;
+
     try {
       await _acknowledge(event.reminderId);
-      // Bildirimi telefondan sil
       await LocalNotificationService.instance.cancelReminder(event.reminderId);
+
+      // Stok düşümü "best-effort" — CLAUDE.md Rule 10: FSM'yi etkilemez
+      try {
+        await _decrementStock(event.medId);
+      } catch (e, st) {
+        // Hata gizlenmez — console'da görünür
+        debugPrint('[STOCK ERROR] medId="${event.medId}" → $e\n$st');
+      }
+
       emit(const ReminderActionSuccess('İlaç alındı olarak işaretlendi. ✓'));
+
+      // Firestore stream güncellenene kadar mevcut listeyi göster (flicker fix)
+      if (previousState is ReminderLoaded) {
+        emit(previousState);
+      }
     } on ReminderFailure catch (e) {
       emit(ReminderError(e.message));
     } catch (e) {

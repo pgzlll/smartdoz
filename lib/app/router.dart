@@ -10,6 +10,8 @@ import '../presentation/auth/register_screen.dart';
 import '../presentation/medications/add_edit_medication_screen.dart';
 import '../presentation/medications/bloc/medication_bloc.dart';
 import '../presentation/medications/medication_list_screen.dart';
+import '../presentation/ocr/bloc/ocr_bloc.dart';
+import '../presentation/ocr/ocr_camera_screen.dart';
 import '../presentation/reminders/bloc/reminder_bloc.dart';
 import '../presentation/reminders/calendar_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -103,7 +105,7 @@ GoRouter createRouter(AuthBloc authBloc) {
           );
         },
       ),
-     GoRoute(
+      GoRoute(
         path: '/reminders',
         builder: (context, state) {
           // Firebase'den giriş yapmış kullanıcının ID'sini alıyoruz
@@ -113,6 +115,18 @@ GoRouter createRouter(AuthBloc authBloc) {
           return BlocProvider(
             create: (_) => sl<ReminderBloc>(), 
             child: CalendarScreen(uid: uid),
+          );
+        },
+      ),
+
+      // ── OCR Kamera ─────────────────────────────────────────────────────────
+      GoRoute(
+        path: '/ocr',
+        builder: (context, state) {
+          final uid = (authBloc.state as AuthAuthenticated).user.uid;
+          return BlocProvider(
+            create: (_) => sl<OcrBloc>(),
+            child: OcrCameraScreen(uid: uid),
           );
         },
       ),

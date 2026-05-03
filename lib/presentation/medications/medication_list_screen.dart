@@ -32,10 +32,26 @@ class MedicationListScreen extends StatelessWidget {
      ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/medications/add'),
-        icon: const Icon(Icons.add),
-        label: const Text('İlaç Ekle'),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          // OCR Tarama Butonu
+          FloatingActionButton.small(
+            heroTag: 'fab_ocr',
+            onPressed: () => context.push('/ocr'),
+            tooltip: 'Etiket Tara (OCR)',
+            child: const Icon(Icons.document_scanner_outlined),
+          ),
+          const SizedBox(height: 12),
+          // Manuel İlaç Ekle Butonu
+          FloatingActionButton.extended(
+            heroTag: 'fab_add',
+            onPressed: () => context.push('/medications/add'),
+            icon: const Icon(Icons.add),
+            label: const Text('İlaç Ekle'),
+          ),
+        ],
       ),
       body: BlocConsumer<MedicationBloc, MedicationState>(
         listener: (context, state) {

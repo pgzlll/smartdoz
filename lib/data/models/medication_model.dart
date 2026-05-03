@@ -148,7 +148,10 @@ class MedicationStockModel {
         perDose: (map['perDose'] as num).toInt(),
         current: (map['current'] as num).toInt(),
         minThreshold: (map['minThreshold'] as num).toInt(),
-        lastUpdated: (map['lastUpdated'] as Timestamp).toDate(),
+        // serverTimestamp() pending anında null gelebilir — fallback DateTime.now()
+        lastUpdated: map['lastUpdated'] != null
+            ? (map['lastUpdated'] as Timestamp).toDate()
+            : DateTime.now(),
       );
 
   Map<String, dynamic> toMap() => {

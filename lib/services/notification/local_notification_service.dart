@@ -11,6 +11,7 @@ import '../../domain/entities/reminder.dart';
 import '../../domain/usecases/reminders/acknowledge_reminder_use_case.dart';
 import '../../domain/usecases/reminders/snooze_reminder_use_case.dart';
 import '../../domain/repositories/reminder_repository.dart';
+import '../../domain/usecases/stock/decrement_stock_use_case.dart';
 
 @pragma('vm:entry-point')
 void notificationTapBackground(NotificationResponse response) async {
@@ -40,6 +41,14 @@ void notificationTapBackground(NotificationResponse response) async {
       final ack = sl<AcknowledgeReminderUseCase>();
       await ack(payload);
       await LocalNotificationService.instance.cancelReminder(payload);
+
+      // Stok düşümü — medId'yi reminder'dan oku
+      final repo = sl<ReminderRepository>();
+      final reminder = await repo.getReminder(payload);
+      if (reminder != null && reminder.medId.isNotEmpty) {
+        final decrement = sl<DecrementStockUseCase>();
+        await decrement(reminder.medId);
+      }
     } catch (_) {}
   } else if (response.actionId == 'action_snooze') {
     try {
@@ -64,6 +73,9 @@ class LocalNotificationService {
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+
+  /// StockNotificationService gibi dış servisler için plugin erişimi
+  FlutterLocalNotificationsPlugin get plugin => _plugin;
 
   // ── Init ───────────────────────────────────────────────────────────────────
 

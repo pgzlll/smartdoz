@@ -70,11 +70,28 @@ class FirestoreMedicationDatasource {
 
   Future<MedicationModel> updateMedication(MedicationModel model) async {
     final batch = _firestore.batch();
-    
-    batch.update(_medsRef.doc(model.id), model.toFirestore());
-    
+
+    // stock.current ve stock.lastUpdated kasıtlı olarak YAZILMIYOR.
+    // Bu alanlar yalnızca DecrementStockUseCase tarafından yönetilir.
+    // İlaç düzenleme işlemi stok sayacını asla sıfırlamamalı.
+    batch.update(_medsRef.doc(model.id), {
+      'name': model.name,
+      'dosage': model.dosage,
+      'frequency': model.frequency,
+      'usageTimes': model.usageTimes,
+      'duration': model.duration.toMap(),
+      'expiryDate': model.expiryDate != null
+          ? Timestamp.fromDate(model.expiryDate!)
+          : null,
+      'stock.initial': model.stock.initial,
+      'stock.perDose': model.stock.perDose,
+      'stock.minThreshold': model.stock.minThreshold,
+      'source': model.source,
+    });
+
     // schedules/ dokümanını da güncelle
-    final schedules = await _schedulesRef.where('medId', isEqualTo: model.id).get();
+    final schedules =
+        await _schedulesRef.where('medId', isEqualTo: model.id).get();
     for (final doc in schedules.docs) {
       batch.update(doc.reference, {
         'rruleString': _buildRruleString(model.usageTimes),
@@ -82,7 +99,7 @@ class FirestoreMedicationDatasource {
         'endDate': model.duration.toMap()['endDate'],
       });
     }
-    
+
     await batch.commit();
     return model;
   }

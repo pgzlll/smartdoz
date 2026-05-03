@@ -13,9 +13,9 @@ Computer Engineering Department.
 | Dimension | Value |
 |-----------|-------|
 | Platform | Flutter (Dart) — iOS & Android |
-| Backend | Firebase (Firestore, Auth, Storage, Cloud Functions, FCM) |
-| ML/AI | Google ML Kit (OCR) · OpenAI API (drug interaction) |
-| Architecture | Clean Architecture + Event-Driven backend |
+| Backend | Firebase (Firestore, Auth, Cloud Functions, FCM) |
+| ML/AI | Google ML Kit (on-device OCR) · OpenAI API (drug interaction) |
+| Architecture | Clean Architecture + Event-Driven (client-side scheduling) |
 | Team | 2–3 developers |
 | Current branch | `feature/login` |
 
@@ -50,12 +50,14 @@ These rules are absolute. No exceptions without a documented team decision.
 
 ### Rule 1 — OCR Mandatory Confirmation (NO BYPASS)
 ```
-ocrJobs → ocrResults → USER REVIEWS + CONFIRMS → medications/
+ML Kit (on-device) → ocrResults/  →  USER REVIEWS + CONFIRMS  →  medications/
 ```
-OCR output NEVER creates a medication record directly.
+OCR is performed entirely on-device using Google ML Kit — no Firebase Storage upload,
+no Cloud Function, no network round-trip for image processing.
 The `ocrResults` draft layer with `status: pending_user_confirmation` is mandatory.
 Any code path that creates a `medications/` document must originate from a confirmed
-user action, not an automated trigger.
+user action (`OcrResultConfirmed` event), not an automated trigger.
+`ocrJobs` collection is **deprecated** — `jobId` is hardcoded to `'on_device'`.
 
 ### Rule 2 — OpenAI API Call Gates
 OpenAI API is called ONLY on these three explicit conditions:
@@ -118,6 +120,15 @@ All adherence metrics, snooze statistics, and behavioral aggregations are comput
 exclusively by Cloud Functions and stored in `analyticsDaily/{uid_date}`.
 The Flutter client READS pre-computed values only.
 No heavy computation occurs on the device.
+
+### Rule 10 — Stock Decrement is Client-Side and Non-Blocking
+`stock.current` is decremented by `stock.perDose` on each TAKEN (ACKED) dose event,
+client-side only. Rules:
+- Stock floor is 0; never negative
+- Low-stock threshold check: `if (current <= minThreshold)` → fire local notification
+- The notification fires ONCE per threshold breach, not on every subsequent dose
+- Stock decrement NEVER modifies reminder FSM status or doseEvents
+- No external reorder API is ever called automatically
 
 ---
 

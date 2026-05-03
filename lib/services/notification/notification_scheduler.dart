@@ -78,8 +78,9 @@ class NotificationScheduler {
     required Medication medication,
     int windowDays = 30,
   }) async {
-    // Önce bu ilaca ait gelecekteki reminder'ları sil (tarihçeyi koru)
-    await _deleteFutureReminders(medication.id);
+    // Onaylanmamış (pending/notified) tüm reminder'ları sil — tarihte kalır gibi görünen
+    // eski saatler de temizlensin (sadece gelecektekiler değil)
+    await _deletePendingReminders(medication.id);
 
     // Yenilerini oluştur
     await generateRemindersForMedication(
@@ -130,7 +131,9 @@ class NotificationScheduler {
 
   // ── Private Helpers ────────────────────────────────────────────────────────
 
-  Future<void> _deleteFutureReminders(String medId) async {
+  /// Pending/notified durumundaki reminder'ları sil — acked/missed geçmiş kayıtlar korunur.
+  /// Saat değiştirme veya yeni ekleme sırasında takvim tutarlılığı için kullanılır.
+  Future<void> _deletePendingReminders(String medId) async {
     final snap = await _firestore
         .collection(FirestorePaths.reminders)
         .where('medId', isEqualTo: medId)
@@ -138,23 +141,20 @@ class NotificationScheduler {
 
     if (snap.docs.isEmpty) return;
 
-    final now = DateTime.now();
-    final futureDocs = snap.docs.where((doc) {
-      final data = doc.data();
-      if (!data.containsKey('plannedAt')) return false;
-      final plannedAt = (data['plannedAt'] as Timestamp).toDate();
-      return plannedAt.isAfter(now);
+    // Sadece işlemsiz (pending / notified) olanları sil
+    final toDelete = snap.docs.where((doc) {
+      final status = doc.data()['status'] as String? ?? 'pending';
+      return status == 'pending' || status == 'notified';
     }).toList();
 
-    if (futureDocs.isEmpty) return;
+    if (toDelete.isEmpty) return;
 
     const chunkSize = 400;
-    for (var i = 0; i < futureDocs.length; i += chunkSize) {
+    for (var i = 0; i < toDelete.length; i += chunkSize) {
       final batch = _firestore.batch();
-      final chunk = futureDocs.skip(i).take(chunkSize);
+      final chunk = toDelete.skip(i).take(chunkSize);
       for (final doc in chunk) {
         batch.delete(doc.reference);
-        // OS bildirimini de iptal et
         await _notifService.cancelReminder(doc.id);
       }
       await batch.commit();

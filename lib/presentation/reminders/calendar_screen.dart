@@ -270,7 +270,10 @@ class _ActionButtons extends StatelessWidget {
           tooltip: 'Aldım',
           onPressed: () => context
               .read<ReminderBloc>()
-              .add(ReminderAcknowledged(reminder.id)),
+              .add(ReminderAcknowledged(
+                reminderId: reminder.id,
+                medId: reminder.medId,
+              )),
         ),
         // Ertele
         IconButton(
