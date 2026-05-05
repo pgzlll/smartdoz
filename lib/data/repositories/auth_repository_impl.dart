@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../domain/entities/user.dart';
@@ -26,8 +27,31 @@ class AuthRepositoryImpl implements AuthRepository {
   Stream<AppUser?> get authStateChanges {
     return _auth.authStateChanges().asyncMap((firebaseUser) async {
       if (firebaseUser == null) return null;
-      return _userDatasource.getUser(firebaseUser.uid);
+      try {
+        final user = await _userDatasource.getUser(firebaseUser.uid);
+        if (user != null) return user;
+        // Firestore belgesi henüz yazılmamış olabilir (register sırasında
+        // authStateChanges, Firestore yazmasından önce tetiklenebilir).
+        // Firebase Auth verisinden geçici bir AppUser oluştur.
+        return _fallbackUserFrom(firebaseUser);
+      } catch (_) {
+        // Firestore okuması başarısız olursa (ağ hatası, izin vb.)
+        // Firebase Auth kullanıcısı hâlâ oturum açmış → null dönme.
+        return _fallbackUserFrom(firebaseUser);
+      }
     });
+  }
+
+  /// Firebase Auth kullanıcısından temel bir AppUser oluşturur.
+  /// Firestore belgesi henüz mevcut olmadığında veya okunamadığında kullanılır.
+  AppUser _fallbackUserFrom(User firebaseUser) {
+    return AppUser(
+      uid: firebaseUser.uid,
+      email: firebaseUser.email ?? '',
+      displayName: firebaseUser.displayName ?? '',
+      notificationPrefs: const NotificationPrefs(),
+      createdAt: DateTime.now(),
+    );
   }
 
   @override
@@ -110,6 +134,14 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<AppUser> signInWithGoogle() async {
+    // macOS / desktop için Google Sign-In yapılandırması mevcut değil
+    if (defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux) {
+      throw const UnknownAuthFailure(
+        'Google ile giriş şu anda yalnızca mobil cihazlarda destekleniyor.',
+      );
+    }
     try {
       final googleUser = await _googleSignIn.signIn();
       if (googleUser == null) throw const SignInCancelledFailure();

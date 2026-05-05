@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -14,8 +15,14 @@ import 'app/theme.dart';
 import 'presentation/auth/bloc/auth_bloc.dart';
 import 'services/notification/local_notification_service.dart';
 
+/// macOS masaüstünde değilsek true döner — mobil eklentileri korumak için.
+bool get _isMobile =>
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS;
 
 Future<void> _requestCriticalPermissions() async {
+  if (!_isMobile) return; // macOS/desktop'ta bu izinler geçersiz
+
   // Bildirim izni (Android 13+)
   if (await Permission.notification.isDenied) {
     await Permission.notification.request();
@@ -46,11 +53,16 @@ void main() async {
   // ── Dependency Injection ───────────────────────────────────────────────────
   await setupDependencies();
 
-  // ── Local Notifications ────────────────────────────────────────────────────
-  await LocalNotificationService.instance.init();
+  // ── Local Notifications (yalnızca mobil) ────────────────────────────────────
+  if (_isMobile) {
+    try {
+      await LocalNotificationService.instance.init();
+    } catch (e) {
+      debugPrint('⚠️ Bildirim servisi başlatılamadı: $e');
+    }
+  }
 
-
-  // ── İzinler ────────────────────────────────────────────────────────────────
+  // ── İzinler (yalnızca mobil) ───────────────────────────────────────────────
   await _requestCriticalPermissions();
 
   runApp(const SmartDozApp());
