@@ -301,12 +301,14 @@ Document ID format: `{uid}_{YYYY-MM-DD}`
   interactionId: string,
   medIds:        string[],           // Array of medIds compared
   warningLevel:  'none' | 'low' | 'high',
+  provider:      'gemini_flash',     // Default provider for Phase 5
   aiMessage:     string,             // Contains disclaimer
-  createdAt:     Timestamp
+  createdAt:     Timestamp,
+  expiresAt:     Timestamp | null    // Optional TTL for cache refresh
 }
 ```
 
-**Caching rule:** Queried by client before calling OpenAI API to reduce costs.
+**Caching rule:** Queried by client before calling Gemini Flash API to reduce costs.
 
 ---
 
@@ -316,13 +318,15 @@ Document ID format: `{uid}_{YYYY-MM-DD}`
 {
   medId:         string,             // Document ID matches medication ID
   uid:           string,
+  provider:      'gemini_flash',     // Default provider for Phase 5
   summaryText:   string,             // AI generated summary of prospectus
   disclaimer:    string,             // Mandatory medical disclaimer
-  createdAt:     Timestamp
+  createdAt:     Timestamp,
+  expiresAt:     Timestamp | null    // Optional TTL for cache refresh
 }
 ```
 
-**Caching rule:** If document exists, UI displays this instead of triggering OpenAI again.
+**Caching rule:** If document exists, UI displays this instead of triggering Gemini Flash again.
 
 ---
 

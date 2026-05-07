@@ -14,7 +14,7 @@ Computer Engineering Department.
 |-----------|-------|
 | Platform | Flutter (Dart) — iOS & Android |
 | Backend | Firebase (Firestore, Auth, Cloud Functions, FCM) |
-| ML/AI | Google ML Kit (on-device OCR) · OpenAI API (drug interaction) |
+| ML/AI | Google ML Kit (on-device OCR) · Gemini Flash API (drug interaction, default) |
 | Architecture | Clean Architecture + Event-Driven (client-side scheduling) |
 | Team | 2–3 developers |
 | Current branch | `feature/login` |
@@ -59,13 +59,13 @@ Any code path that creates a `medications/` document must originate from a confi
 user action (`OcrResultConfirmed` event), not an automated trigger.
 `ocrJobs` collection is **deprecated** — `jobId` is hardcoded to `'on_device'`.
 
-### Rule 2 — OpenAI API Call Gates
-OpenAI API is called ONLY on these three explicit conditions:
+### Rule 2 — AI API Call Gates (Gemini Flash Default)
+Gemini Flash API is called ONLY on these three explicit conditions:
 1. A new medication is added to `medications/`
 2. A near-time conflict is detected (doses within 10–15 min threshold)
 3. User explicitly asks "can these be taken together?" (UI action)
 
-OpenAI is NEVER called automatically on every OCR result, every reminder event,
+AI is NEVER called automatically on every OCR result, every reminder event,
 or any background process.
 
 ### Rule 3 — Firestore Trigger Chain Depth Limit
@@ -94,7 +94,7 @@ from the Cloud Function.
 ### Rule 6 — No Clinical Language
 SmartDoz is an information tool, not a medical device.
 - Never use diagnostic, prescriptive, or clinical language in any output
-- Every AI-generated response (OpenAI or rule-based) MUST include:
+- Every AI-generated response (Gemini Flash or rule-based) MUST include:
   `"Bu bilgi yalnızca genel bilgi amaçlıdır. Lütfen doktorunuza danışın."`
   (or equivalent in the user's selected language)
 - No output may be framed as a medical verdict, diagnosis, or treatment instruction
@@ -165,7 +165,7 @@ Module 2 (Reminders + Calendar)
 Module 3 (Drug Interaction Detection)
   WRITES: — (results displayed in UI only; optionally cached)
   READS:  medications/, schedules/
-  CALLS:  OpenAI API (3 trigger conditions only)
+  CALLS:  Gemini Flash API (3 trigger conditions only, cache-first)
 
 Module 4 (OCR Pipeline)
   WRITES: ocrJobs/, Cloud Storage, ocrResults/
@@ -272,9 +272,9 @@ Step 11: onScheduleUpsert trigger → rolling-window reminder batch generated
 
 ---
 
-## OpenAI API — Permitted Call Conditions
+## Gemini Flash API — Permitted Call Conditions
 
-OpenAI API calls are permitted ONLY in these three situations:
+Gemini Flash API calls are permitted ONLY in these three situations:
 
 ```
 Condition 1: NEW MEDICATION ADDED
@@ -297,6 +297,7 @@ Condition 3: EXPLICIT USER QUERY
 - Output MUST be wrapped in the fixed safety disclaimer template
 - Output MUST NOT be binary (no "safe" / "dangerous" verdict)
 - Output MUST include "consult your doctor" redirect
+- Prompt/response MUST be token-bounded and JSON-structured for cost control
 - API key MUST NOT be in Flutter client code (Cloud Function only)
 
 ---
@@ -387,7 +388,7 @@ ALLOWED:
 
 ## AI Output Policy
 
-All AI-generated content in SmartDoz — whether from OpenAI, rule-based algorithms,
+All AI-generated content in SmartDoz — whether from Gemini Flash, rule-based algorithms,
 or personalization logic — is subject to these non-negotiable policies:
 
 1. **Informational only.** No output constitutes a medical recommendation, diagnosis,

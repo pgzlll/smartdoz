@@ -1,7 +1,7 @@
 # SmartDoz — Project Plan
 
 **University:** Ondokuz Mayıs University, Computer Engineering Department  
-**Stack:** Flutter (Dart) · Firebase (serverless) · Google ML Kit · OpenAI API  
+**Stack:** Flutter (Dart) · Firebase (serverless) · Google ML Kit · Gemini Flash API  
 **Architecture:** Clean Architecture + Event-Driven Backend  
 **Team Size:** 2–3 developers  
 **Active Branch:** `feature/login`
@@ -113,20 +113,21 @@ SmartDoz is an intelligent medication management system designed to help patient
 ---
 
 ### Phase 5 — AI Drug Summarization + Interaction + Conflict Detection (`feature/ai-interaction`)
-**Goal:** Detect near-time scheduling conflicts and provide AI-generated interaction information on explicit triggers only. Additionally, make complex medication leaflets (prospektüs) understandable using ChatGPT/NLP.
+**Goal:** Detect near-time scheduling conflicts and provide AI-generated interaction information on explicit triggers only. Additionally, make complex medication leaflets (prospektüs) understandable using Gemini Flash summarization with strict cost controls.
 
 **Deliverables:**
 - Near-time conflict detection algorithm (O(n log n) line sweep, 10–15 min threshold)
-- OpenAI API integration with strict trigger conditions (3 cases only)
+- Gemini Flash API integration as default model with strict trigger conditions (3 cases only)
+- Rule-based precheck + cache-first flow (AI call only when needed)
 - Safety disclaimer template wrapping all AI output
 - Informational-only output; no binary risk verdicts
 - `interactions/` and `ai_summaries/` result caching in Firestore to reduce API calls
-- ChatGPT/NLP integration for text summarization of complex drug leaflets
+- Token-budgeted prompt templates (short JSON output, bounded response length)
 - UI component to present AI-generated medication summaries to the user
 
 **Acceptance criteria:**
 - Conflict warning shown when two doses are scheduled within threshold
-- OpenAI called only on: new medication added, conflict detected, explicit user query
+- Gemini Flash called only on: new medication added, conflict detected, explicit user query
 - All output includes fixed safety disclaimer
 - No clinical language in any output
 - User can view a simplified, AI-generated summary of their medication's leaflet on the mobile UI
@@ -209,7 +210,7 @@ SmartDoz is an intelligent medication management system designed to help patient
 
 | Risk | Likelihood | Impact | Mitigation |
 |------|-----------|--------|-----------|
-| OpenAI API latency/cost overrun | Medium | Medium | Strict trigger gates; cache results |
+| Gemini Flash API latency/cost overrun | Low | Medium | Strict trigger gates; cache-first reads; bounded output tokens |
 | OCR accuracy on Turkish labels | High | High | Fuzzy validation + mandatory user review |
 | Background notification delivery inconsistency (iOS) | Medium | High | Local notifications as primary; FCM as fallback |
 | Firestore trigger chain cascade | Low | High | Hard rule: max 2-hop chains |

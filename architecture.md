@@ -49,7 +49,7 @@ Module 2 ──writes──► reminders/ · doseEvents/
          ──sends───► Local Notifications · FCM (via Module 6)
 
 Module 3 ──reads───► medications/ · schedules/
-         ──calls───► OpenAI API (3 trigger conditions only)
+         ──calls───► Gemini Flash API (3 trigger conditions only, cache-first)
          ──writes──► interactions/ · ai_summaries/
 
 Module 4 ──writes──► ocrJobs/ · ocrResults/ · (medications/ after confirmation)
@@ -309,7 +309,7 @@ Use cases registered as `Factory`.
 - **Cloud Functions:** Admin SDK used; bypasses client rules
 - **OCR images:** Cloud Storage rules require authenticated user + path matches UID
 - **Caregiver notifications:** Sent only when `escalationSettings.enabled == true` in `personalizationParams/{uid}`
-- **No API keys in Flutter client:** OpenAI calls made exclusively from Cloud Functions
+- **No API keys in Flutter client:** Gemini Flash calls made exclusively from Cloud Functions
 - **doseEvents:** Firestore rules deny update/delete on this collection; insert-only
 
 ---
