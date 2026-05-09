@@ -1,0 +1,12 @@
+[
+  {
+    "barcode": "8699514010101",
+    "name": "Aspirin",
+    "prospectus": "Aspirin, ağrı kesici ve ateş düşürücü bir ilaçtır. Genellikle hafif ve orta şiddetli ağrılarda kullanılır."
+  },
+  {
+    "barcode": "8699525010015",
+    "name": "Parol",
+    "prospectus": "Parol (Parasetamol), ağrı kesici ve ateş düşürücü olarak kullanılır. Mideye zarar vermeyen yapısıyla bilinir."
+  }
+]
