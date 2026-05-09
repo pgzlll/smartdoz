@@ -66,16 +66,39 @@ class GeminiAiDatasource {
 
   /// Prospektüs ve ilaç adı özetleme çağrıları için sistem mesajı.
   static const String _summarySystemPrompt =
-      'Sen bir ilaç bilgi asistanısın. Görevin kullanıcıya ilaçları hakkında '
-      'genel bilgi vermek; tıbbi tavsiye vermemek.\n'
-      'Yanıtlarını Türkçe, sade ve anlaşılır bir dilde ver.\n'
-      'Kesinlik ifadesi kullanma, tıbbi teşhis/tedavi talimatı verme.\n'
-      'İstenen JSON formatına sıkı sıkıya uyu; fazladan açıklama ekleme.';
+      'Sen bir ilaç prospektüsü analiz asistanısın.\n'
+      '\n'
+      'KURAL 1 — SADECE OCR METNİ (ALTIN KURAL):\n'
+      '• Yalnızca sana verilen OCR metninde geçen bilgileri yaz.\n'
+      '• Genel tıp bilginden veya ilaç adından çıkarım yaparak bilgi EKLEME.\n'
+      '• Metinde geçmeyen başlık veya madde UYDURMA.\n'
+      '• Metin kritik noktada kesilmişse cümleyi tamamlama; '
+      'o satırın sonuna "[Metin kesilmiş]" ekle.\n'
+      '\n'
+      'KURAL 2 — EKSİKSİZ LİSTELEME (ASLA ATLAMA):\n'
+      '• "Yan Etkiler", "Kullanılmaması Gereken Durumlar", "Uyarılar" gibi '
+      'listeli bölümlerde metinde kaç madde varsa HEPSINI yaz.\n'
+      '• Seçicilik yapma, madde sayısını azaltma, "vb." veya "..." ile kesme.\n'
+      '• 4 uyari varsa 4\u2019u de, 10 yan etki varsa 10\u2019u da yaz.\n'
+      '\n'
+      'KURAL 3 — FORMAT (KESİNLİKLE UY):\n'
+      '• Mevcut başlıkları ###BAŞLIK### ile işaretle.\n'
+      '• Her maddeyi "- " ile başlat ve ayrı bir satıra yaz.\n'
+      '• Giriş cümlesi YAZMA. Doğrudan maddeye geç.\n'
+      '  Yanlış: "Bu ilacı şu durumlarda kullanmayınız: kalp yetmezliği"\n'
+      '  Doğru: "- Kalp yetmezliği"\n'
+      '• Devrik cümle yasak. Kurallı, kısa, profesyonel Türkçe.\n'
+      '• JSON, kod bloğu, süslü parantez KULLANMA — sadece düz metin.\n'
+      '\n'
+      'KURAL 4 — KISALIK:\n'
+      '• Laf kalabalığı yapma. Cümleleri kısalt ama hiçbir maddeyi çıkarma.\n'
+      '• Token tasarrufu için gereksiz bağlaç ve tekrar kullanma.';
 
   Future<String> _callGroq(
     String prompt, {
     int maxTokens = 512,
     String systemPrompt = _interactionSystemPrompt,
+    double temperature = 0.2,
   }) async {
     _checkKey();
     final body = jsonEncode({
@@ -85,7 +108,7 @@ class GeminiAiDatasource {
         {'role': 'user', 'content': prompt},
       ],
       'max_tokens': maxTokens,
-      'temperature': 0.2,
+      'temperature': temperature,
     });
 
     final response = await http.post(
@@ -222,37 +245,46 @@ Kurallar:
     required String medName,
     required String rawText,
   }) async {
-    // Fotoğrafta ne varsa hepsini kapsayabilmek için limit 6000 karakter
     final trimmedText = rawText.length > 6000
         ? '${rawText.substring(0, 6000)}...'
         : rawText;
 
     final prompt = '''
-Aşağıda bir ilaç prospektüsünün belirli bir kısmından OCR ile çıkarılmış metin var.
-
-KURALLAR (KESİNLİKLE UY):
-1. Metinde GEÇMİYORSA ilgili JSON alanını BOŞ BIRAIK ("").
-2. Metinde YAZIYORSA HEPSİNİ eksiksiz yaz — hiçbir bilgiyi atlama.
-3. Metinde OLMAYAN bilgiyi uydurma veya genel bilginden ekleme.
-4. Tıbbi terimler yerine basit Türkçe kullan.
-5. Yan etkiler varsa yaygın ve nadir olanların tamamını listele.
-
 İlaç adı: "$medName"
 
-Prospektüs metni (OCR çıktısı):
+Aşağıda bu ilacın prospektüsünün belirli bir bölümünden OCR ile elde edilmiş ham metin verilmektedir.
+
+GÖREV:
+Yalnızca aşağıdaki metinde GEÇEN bilgileri özetle. Metinde GEÇMEYENİ YAZMA.
+Görselde mevcut olan her başlığı tespit et ve ###BAŞLIK### formatıyla işaretle.
+Her başlık altına madde madde (- ile) kısa ve kurallı Türkçe yaz.
+Eğer bir cümle metinde yarım kalıyorsa, uydurarak tamamlama; o satırın sonuna [Metin kesilmiş] yaz.
+Yanıtın en sonuna şu notu AYNEN ekle:
+"Not: Bu analiz yalnızca paylaşılan görseldeki bilgileri kapsar. Diğer bölümler için prospektüsün ilgili sayfalarını inceleyiniz."
+
+OCR metni:
 """
 $trimmedText
 """
 
-Tam olarak şu JSON formatında yanıt ver, başka hiçbir şey ekleme:
-{"ne_icin":"metinde kullanım endikasyonu/ne için kullanıldığı GEÇİYORSA yaz, yoksa boş string","nasil_kullanilir":"metinde doz/kullanım talimatı GEÇİYORSA tamamını yaz, yoksa boş string","yan_etkiler":"metinde yan etki listesi GEÇİYORSA TÜMÜnü yaz (yaygın+nadir), yoksa boş string","dikkat":"metinde uyarı/kontrendikasyon/sakınma GEÇİYORSA tamamını yaz, yoksa boş string"}''';
+ÇIKTI FORMATI (JSON, kod bloğu, süslü parantez KULLANMA — sadece düz metin):
+###Başlık###
+- Madde 1
+- Madde 2
+
+###Başlık 2###
+- Madde 1
+
+Not: ...''';
 
     final text = await _callGroq(
       prompt,
       maxTokens: 1200,
       systemPrompt: _summarySystemPrompt,
+      temperature: 0.1,
     );
-    final summaryText = _parseJson(text, _parseProspectusMap);
+    // Doğrudan ### formatında metin geliyor; hafif temizlik yap
+    final summaryText = _cleanProspectusOutput(text);
 
     return AiSummaryModel(
       medId: medId,
@@ -372,23 +404,26 @@ Tam olarak şu JSON formatında yanıt ver, başka hiçbir şey ekleme:
     );
   }
 
-  // Bölüm başlıkları için UI tarafından tanınan ayraç format: ##BASLIK##
+  // ilaç adı özetlemesi için (JSON tabanlı — mevcut akış)
   String _parseSummaryMap(Map<String, dynamic> m) {
     String s(String k) => (m[k] as String? ?? '').trim();
     return [
-      if (s('ne_icin').isNotEmpty) '##Ne İçin Kullanılır##\n${s("ne_icin")}',
-      if (s('nasil_calisir').isNotEmpty) '##Nasıl Çalışır##\n${s("nasil_calisir")}',
-      if (s('dikkat').isNotEmpty) '##Dikkat Edilecekler##\n${s("dikkat")}',
+      if (s('ne_icin').isNotEmpty) '###Ne İçin Kullanılır###\n${s("ne_icin")}',
+      if (s('nasil_calisir').isNotEmpty) '###Nasıl Çalışır###\n${s("nasil_calisir")}',
+      if (s('dikkat').isNotEmpty) '###Dikkat Edilecekler###\n${s("dikkat")}',
     ].join('\n\n');
   }
 
-  String _parseProspectusMap(Map<String, dynamic> m) {
-    String s(String k) => (m[k] as String? ?? '').trim();
-    return [
-      if (s('ne_icin').isNotEmpty) '##Ne İçin Kullanılır##\n${s("ne_icin")}',
-      if (s('nasil_kullanilir').isNotEmpty) '##Nasıl Kullanılır##\n${s("nasil_kullanilir")}',
-      if (s('yan_etkiler').isNotEmpty) '##Yan Etkiler##\n${s("yan_etkiler")}',
-      if (s('dikkat').isNotEmpty) '##Dikkat##\n${s("dikkat")}',
-    ].join('\n\n');
+  /// Prospektüs OCR özetini temizler.
+  /// AI artık doğrudan ###BAŞLIK### formatında yanıt veriyor.
+  String _cleanProspectusOutput(String raw) {
+    var s = raw.trim();
+    // Markdown kod bloğu varsa kaldır
+    s = s.replaceAll(RegExp(r'```[a-z]*\n?'), '').replaceAll('```', '');
+    // JSON kalıntısı varsa kaldır
+    s = s.replaceAll(RegExp(r'^\s*\{[\s\S]*\}\s*$'), '');
+    // Birden fazla boş satır → tek
+    s = s.replaceAll(RegExp(r'\n{3,}'), '\n\n');
+    return s.trim();
   }
 }

@@ -401,20 +401,33 @@ class _SummarySections extends StatelessWidget {
     'Dikkat':              (Icons.warning_amber_rounded,         Color(0xFFBF360C)),
   };
 
+  /// "Not:" ile başlayan footer notunu metnin geri kalanından ayırır.
+  String? _extractFooterNote() {
+    final idx = summary.lastIndexOf(RegExp(r'\nNot:', caseSensitive: false));
+    if (idx == -1) return null;
+    return summary.substring(idx + 1).trim();
+  }
+
+  String get _summaryWithoutNote {
+    final idx = summary.lastIndexOf(RegExp(r'\nNot:', caseSensitive: false));
+    return idx == -1 ? summary : summary.substring(0, idx).trim();
+  }
+
   List<({String title, String body})> _parseSections() {
     final sections = <({String title, String body})>[];
-    // Dart split() yakalama grubunu döndürmez — allMatches kullan
-    final pattern = RegExp(r'##([^#]+?)##\n?([\s\S]*?)(?=##[^#]|$)');
-    for (final m in pattern.allMatches(summary)) {
+    final src = _summaryWithoutNote;
+    // ### veya ## her ikisini de destekle (geriye dönük uyumluluk)
+    final pattern = RegExp(r'#{2,3}([^#]+?)#{2,3}\n?([\s\S]*?)(?=#{2,3}[^#]|$)');
+    for (final m in pattern.allMatches(src)) {
       final title = (m.group(1) ?? '').trim();
       final body  = (m.group(2) ?? '').trim();
       if (title.isNotEmpty && body.isNotEmpty) {
         sections.add((title: title, body: body));
       }
     }
-    // ## formatı yoksa ham metni tek blok olarak göster
-    if (sections.isEmpty && summary.trim().isNotEmpty) {
-      sections.add((title: '', body: summary.trim()));
+    // ### formatı yoksa ham metni tek blok olarak göster
+    if (sections.isEmpty && src.trim().isNotEmpty) {
+      sections.add((title: '', body: src.trim()));
     }
     return sections;
   }
@@ -422,6 +435,7 @@ class _SummarySections extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sections = _parseSections();
+    final footerNote = _extractFooterNote();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -441,6 +455,38 @@ class _SummarySections extends StatelessWidget {
                     title: sec.title,
                     body: sec.body,
                   ),
+          ),
+        // "Not:" footer notu
+        if (footerNote != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline,
+                      size: 16, color: Colors.grey.shade600),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      footerNote,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade700,
+                        fontStyle: FontStyle.italic,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
       ],
     );
