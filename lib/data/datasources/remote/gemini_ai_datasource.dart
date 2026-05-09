@@ -66,33 +66,43 @@ class GeminiAiDatasource {
 
   /// Prospektüs ve ilaç adı özetleme çağrıları için sistem mesajı.
   static const String _summarySystemPrompt =
-      'Sen bir ilaç prospektüsü analiz asistanısın.\n'
+      'Sen bir Bilgi Tasarımcısı ve tıbbi danışmansın.\n'
+      'Görevin: hastanın prospektüsteki karmaşık bilgileri 15-30 saniyede '
+      'anlayabileceği bir "Dashboard" özetine dönüştürmek.\n'
       '\n'
       'KURAL 1 — SADECE OCR METNİ (ALTIN KURAL):\n'
-      '• Yalnızca sana verilen OCR metninde geçen bilgileri yaz.\n'
-      '• Genel tıp bilginden veya ilaç adından çıkarım yaparak bilgi EKLEME.\n'
-      '• Metinde geçmeyen başlık veya madde UYDURMA.\n'
-      '• Metin kritik noktada kesilmişse cümleyi tamamlama; '
-      'o satırın sonuna "[Metin kesilmiş]" ekle.\n'
+      '• Yalnızca verilen OCR metnindeki bilgileri yaz. Uydurma.\n'
+      '• Metinde geçmeyen başlık veya madde ekleme.\n'
+      '• Metin kesilmişse o satırın sonuna "[Metin kesilmiş]" ekle.\n'
       '\n'
-      'KURAL 2 — EKSİKSİZ LİSTELEME (ASLA ATLAMA):\n'
-      '• "Yan Etkiler", "Kullanılmaması Gereken Durumlar", "Uyarılar" gibi '
-      'listeli bölümlerde metinde kaç madde varsa HEPSINI yaz.\n'
-      '• Seçicilik yapma, madde sayısını azaltma, "vb." veya "..." ile kesme.\n'
-      '• 4 uyari varsa 4\u2019u de, 10 yan etki varsa 10\u2019u da yaz.\n'
+      'KURAL 2 — EKSİKSİZ LİSTELEME:\n'
+      '• Listeli bölümlerde metinde kaç madde varsa hepsini yaz.\n'
+      '• "vb.", "..." ile kesme. Hiçbir maddeyi atlama.\n'
       '\n'
-      'KURAL 3 — FORMAT (KESİNLİKLE UY):\n'
-      '• Mevcut başlıkları ###BAŞLIK### ile işaretle.\n'
-      '• Her maddeyi "- " ile başlat ve ayrı bir satıra yaz.\n'
+      'KURAL 3 — HALk DİLİ (TIBBİ TERİMLERİ SADELEŞTIR):\n'
+      '• "Gastrointestinal irritasyon" -> "Mide rahatsızlığı"\n'
+      '• "Hipersensitivite" -> "Aşırı alerji"\n'
+      '• "Kullanılmaktadır" -> "Kullanılır"\n'
+      '• Uzun kelimeleri kısa fiillerle değiştir.\n'
+      '\n'
+      'KURAL 4 — FORMAT (KESİNLİKLE UY):\n'
+      '• Sadece şu 5 başlıktan geçerli olanları kullan:\n'
+      '  ###ONEMLI UYARILAR### (alkol, karaciğer, ağır alerji varsa MUTLAKA ekle)\n'
+      '  ###NE ICIN###\n'
+      '  ###NASIL###\n'
+      '  ###DIKKAT###\n'
+      '  ###YAN ETKI###\n'
+      '• Her başlık altında EN FAZLA 3 madde yaz.\n'
+      '• Her madde "- " ile başlasın, ayrı satırda olsun.\n'
       '• Giriş cümlesi YAZMA. Doğrudan maddeye geç.\n'
-      '  Yanlış: "Bu ilacı şu durumlarda kullanmayınız: kalp yetmezliği"\n'
-      '  Doğru: "- Kalp yetmezliği"\n'
-      '• Devrik cümle yasak. Kurallı, kısa, profesyonel Türkçe.\n'
-      '• JSON, kod bloğu, süslü parantez KULLANMA — sadece düz metin.\n'
+      '  Yanlis: "Bu ilaci kullanmayiniz: kalp yetmezligi"\n'
+      '  Dogru: "- Kalp yetmezligi"\n'
+      '• JSON, kod blogu, surlu parantez KULLANMA — sadece duz metin.\n'
       '\n'
-      'KURAL 4 — KISALIK:\n'
-      '• Laf kalabalığı yapma. Cümleleri kısalt ama hiçbir maddeyi çıkarma.\n'
-      '• Token tasarrufu için gereksiz bağlaç ve tekrar kullanma.';
+      'KURAL 5 — SABIT NOT:\n'
+      'Yanitinin en sonuna AYNEN su notu ekle:\n'
+      'Not: Bu ozet hizli bilgilendirme amaçlidir. '
+      'Tedavi icin doktorunuza danisın ve tam prospektüsü okuyun.';
 
   Future<String> _callGroq(
     String prompt, {
@@ -250,32 +260,29 @@ Kurallar:
         : rawText;
 
     final prompt = '''
-İlaç adı: "$medName"
+Ilaç adi: "$medName"
 
-Aşağıda bu ilacın prospektüsünün belirli bir bölümünden OCR ile elde edilmiş ham metin verilmektedir.
-
-GÖREV:
-Yalnızca aşağıdaki metinde GEÇEN bilgileri özetle. Metinde GEÇMEYENİ YAZMA.
-Görselde mevcut olan her başlığı tespit et ve ###BAŞLIK### formatıyla işaretle.
-Her başlık altına madde madde (- ile) kısa ve kurallı Türkçe yaz.
-Eğer bir cümle metinde yarım kalıyorsa, uydurarak tamamlama; o satırın sonuna [Metin kesilmiş] yaz.
-Yanıtın en sonuna şu notu AYNEN ekle:
-"Not: Bu analiz yalnızca paylaşılan görseldeki bilgileri kapsar. Diğer bölümler için prospektüsün ilgili sayfalarını inceleyiniz."
+Asagida bu ilacin prospektüsünün belirli bir bölümünden OCR ile elde edilmis ham metin verilmektedir.
+YALNIZCA bu metinde geçen bilgileri özetle. Metinde GECMEYENI YAZMA.
 
 OCR metni:
 """
 $trimmedText
 """
 
-ÇIKTI FORMATI (JSON, kod bloğu, süslü parantez KULLANMA — sadece düz metin):
-###Başlık###
-- Madde 1
-- Madde 2
-
-###Başlık 2###
-- Madde 1
-
-Not: ...''';
+CIKTI KURALLARI:
+1. Alkolden bahsediyorsa, karaciger hasari riski varsa veya agir alerji uyarisi varsa => ###ONEMLI UYARILAR### basligini en basa koy (maks 3 madde).
+2. Kalan bilgileri YALNIZCA su basliklardan gecerli olanlara yerlestir:
+   ###NE ICIN### => ne için kullanılır (maks 3 madde)
+   ###NASIL###   => doz, ac/tok, günlük sinir (maks 3 madde)
+   ###DIKKAT###  => kullanilmamasi gereken durumlar (maks 3 madde)
+   ###YAN ETKI### => en yaygin yan etkiler (maks 3 madde)
+3. Metinde bilgisi olmayan baslik YAZMA.
+4. Her madde "- " ile baslasin, ayri satirda olsun.
+5. Tibbi terimleri halk diline çevir (örn: "Gastrointestinal irritasyon" -> "Mide rahatsizligi").
+6. JSON, kod blogu, surlu parantez kullanma. Sadece duz metin.
+7. En sona AYNEN su notu ekle:
+Not: Bu özet hizli bilgilendirme amaçlidir. Tedavi için doktorunuza danisin ve tam prospektüsü okuyun.''';
 
     final text = await _callGroq(
       prompt,

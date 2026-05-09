@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../domain/entities/conflict_result.dart';
 import '../../domain/entities/reminder.dart';
+import '../../services/ai/conflict_detection_service.dart';
 import 'bloc/reminder_bloc.dart';
 
 class CalendarScreen extends StatefulWidget {
@@ -89,12 +91,23 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   );
                 }
 
-                return ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: reminders.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) =>
-                      _ReminderTile(reminder: reminders[i]),
+                final conflicts = ConflictDetectionService.instance
+                    .detect(reminders);
+
+                return Column(
+                  children: [
+                    if (conflicts.isNotEmpty)
+                      _ConflictBanner(conflicts: conflicts),
+                    Expanded(
+                      child: ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: reminders.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (context, i) =>
+                            _ReminderTile(reminder: reminders[i]),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -284,6 +297,72 @@ class _ActionButtons extends StatelessWidget {
               ),
         ),
       ],
+    );
+  }
+}
+
+// ── Çakışma Uyarı Banner'ı ───────────────────────────────────────────────────
+
+class _ConflictBanner extends StatelessWidget {
+  const _ConflictBanner({required this.conflicts});
+  final List<ConflictResult> conflicts;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.orange.shade100,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.orange.shade400),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.warning_amber_rounded,
+                  color: Colors.orange.shade900, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${conflicts.length} Zaman Çakışması Tespit Edildi',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.orange.shade900,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ...conflicts.map(
+            (c) => Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(
+                '• ${c.medNameA} — ${c.medNameB}  (${c.timeDiffMinutes} dk arayla)',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.orange.shade900,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Bu ilaçlar birbirine yakın zamanlarda alınmak üzere zamanlanmış. '
+            'Lütfen ilaç etkileşim kontrolü yapın.',
+            style: TextStyle(
+              fontSize: 11,
+              color: Colors.orange.shade800,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
