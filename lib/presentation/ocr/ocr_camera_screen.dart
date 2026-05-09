@@ -78,15 +78,43 @@ class _OcrCameraScreenState extends State<OcrCameraScreen> {
               const SizedBox(height: 32),
 
               Text(
-                'İlaç kutusunun veya prospektüsünün üzerindeki etiketi tara',
+                'İlaç kutusunun üzerindeki etiketi tara',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Text(
-                'Taranan bilgiler sana onaylatılmadan kaydedilmeyecek.',
+                'İlaç adı, dozu ve kullanımı otomatik doldurulur.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '📄 Prospektüs kağıdını özetlemek için:\n'
+                  'İlaçlarım → ilaca bas → AI Özet → Prospektüs Kağıdını Tara',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onPrimaryContainer,
+                      ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Taranan bilgiler onaylanmadan kaydedilmez.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.primary,

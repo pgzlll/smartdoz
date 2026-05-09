@@ -1,12 +1,17 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../app/di.dart';
 import '../domain/entities/medication.dart';
+import '../presentation/ai_summary/ai_summary_screen.dart';
+import '../presentation/ai_summary/bloc/ai_summary_bloc.dart';
 import '../presentation/auth/bloc/auth_bloc.dart';
 import '../presentation/auth/login_screen.dart';
 import '../presentation/auth/register_screen.dart';
+import '../presentation/interactions/bloc/interaction_bloc.dart';
+import '../presentation/interactions/interaction_check_screen.dart';
 import '../presentation/medications/add_edit_medication_screen.dart';
 import '../presentation/medications/bloc/medication_bloc.dart';
 import '../presentation/medications/medication_list_screen.dart';
@@ -14,9 +19,6 @@ import '../presentation/ocr/bloc/ocr_bloc.dart';
 import '../presentation/ocr/ocr_camera_screen.dart';
 import '../presentation/reminders/bloc/reminder_bloc.dart';
 import '../presentation/reminders/calendar_screen.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-// CalendarScreen'in bulunduğu dosya yolunu kendi projene göre ayarla:
-import 'package:smartdoz/presentation/reminders/calendar_screen.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -127,6 +129,32 @@ GoRouter createRouter(AuthBloc authBloc) {
           return BlocProvider(
             create: (_) => sl<OcrBloc>(),
             child: OcrCameraScreen(uid: uid),
+          );
+        },
+      ),
+
+      // ── İlaç Etkileşim Kontrolü (Phase 5) ─────────────────────────────────
+      GoRoute(
+        path: '/interactions',
+        builder: (context, state) {
+          final medications = state.extra as List<Medication>? ?? [];
+          return BlocProvider(
+            create: (_) => sl<InteractionBloc>(),
+            child: InteractionCheckScreen(medications: medications),
+          );
+        },
+      ),
+
+      // ── AI Prospektüs Özeti (Phase 5) ─────────────────────────────────────
+      GoRoute(
+        path: '/ai-summary',
+        builder: (context, state) {
+          final args = state.extra as Map<String, dynamic>;
+          final medication = args['medication'] as Medication;
+          final uid = args['uid'] as String;
+          return BlocProvider(
+            create: (_) => sl<AiSummaryBloc>(),
+            child: AiSummaryScreen(medication: medication, uid: uid),
           );
         },
       ),

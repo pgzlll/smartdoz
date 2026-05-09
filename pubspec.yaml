@@ -45,11 +45,17 @@ dependencies:
   image_picker: ^1.1.2
   google_mlkit_text_recognition: ^0.15.0
 
+  # AI — Gemini Flash direkt entegrasyon (Phase 5)
+  # API anahtarı kaynak kodda YOK — build-time dart-define ile verilir:
+  # flutter run --dart-define=GEMINI_API_KEY=AIzaSy...
+  google_generative_ai: ^0.4.0
+
   # Local Cache
   hive_flutter: ^1.1.0
 
   # Functional Error Handling (Either / Failure)
   dartz: ^0.10.1
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:

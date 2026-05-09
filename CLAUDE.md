@@ -14,7 +14,7 @@ Computer Engineering Department.
 |-----------|-------|
 | Platform | Flutter (Dart) — iOS & Android |
 | Backend | Firebase (Firestore, Auth, Cloud Functions, FCM) |
-| ML/AI | Google ML Kit (on-device OCR) · Gemini Flash API (drug interaction, default) |
+| ML/AI | Google ML Kit (on-device OCR) · Groq API / LLaMA 3.3-70B (drug interaction & summarization) |
 | Architecture | Clean Architecture + Event-Driven (client-side scheduling) |
 | Team | 2–3 developers |
 | Current branch | `feature/login` |
@@ -59,8 +59,8 @@ Any code path that creates a `medications/` document must originate from a confi
 user action (`OcrResultConfirmed` event), not an automated trigger.
 `ocrJobs` collection is **deprecated** — `jobId` is hardcoded to `'on_device'`.
 
-### Rule 2 — AI API Call Gates (Gemini Flash Default)
-Gemini Flash API is called ONLY on these three explicit conditions:
+### Rule 2 — AI API Call Gates (Groq API — LLaMA 3.3-70B)
+Groq API is called ONLY on these three explicit conditions:
 1. A new medication is added to `medications/`
 2. A near-time conflict is detected (doses within 10–15 min threshold)
 3. User explicitly asks "can these be taken together?" (UI action)
@@ -94,7 +94,7 @@ from the Cloud Function.
 ### Rule 6 — No Clinical Language
 SmartDoz is an information tool, not a medical device.
 - Never use diagnostic, prescriptive, or clinical language in any output
-- Every AI-generated response (Gemini Flash or rule-based) MUST include:
+- Every AI-generated response (Groq/LLaMA or rule-based) MUST include:
   `"Bu bilgi yalnızca genel bilgi amaçlıdır. Lütfen doktorunuza danışın."`
   (or equivalent in the user's selected language)
 - No output may be framed as a medical verdict, diagnosis, or treatment instruction
@@ -165,7 +165,7 @@ Module 2 (Reminders + Calendar)
 Module 3 (Drug Interaction Detection)
   WRITES: — (results displayed in UI only; optionally cached)
   READS:  medications/, schedules/
-  CALLS:  Gemini Flash API (3 trigger conditions only, cache-first)
+  CALLS:  Groq API / LLaMA 3.3-70B (3 trigger conditions only, cache-first)
 
 Module 4 (OCR Pipeline)
   WRITES: ocrJobs/, Cloud Storage, ocrResults/
@@ -272,9 +272,13 @@ Step 11: onScheduleUpsert trigger → rolling-window reminder batch generated
 
 ---
 
-## Gemini Flash API — Permitted Call Conditions
+## Groq API — Permitted Call Conditions
 
-Gemini Flash API calls are permitted ONLY in these three situations:
+> **Model:** `llama-3.3-70b-versatile` via Groq API (free tier, no billing required)  
+> **Key injection:** `--dart-define=GEMINI_API_KEY=gsk_...` (env variable adı geriye dönük uyumluluk için korundu)  
+> **Why Groq:** Google Gemini free tier Türkiye'de 2026 itibarıyla billing zorunlu kıldı; Groq günde 14.400 istek ücretsiz sağlıyor.
+
+Groq API calls are permitted ONLY in these three situations:
 
 ```
 Condition 1: NEW MEDICATION ADDED
@@ -388,7 +392,7 @@ ALLOWED:
 
 ## AI Output Policy
 
-All AI-generated content in SmartDoz — whether from Gemini Flash, rule-based algorithms,
+All AI-generated content in SmartDoz — whether from Groq/LLaMA, rule-based algorithms,
 or personalization logic — is subject to these non-negotiable policies:
 
 1. **Informational only.** No output constitutes a medical recommendation, diagnosis,

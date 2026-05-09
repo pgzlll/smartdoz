@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../auth/bloc/auth_bloc.dart'; // Dosya yolun farklıysa ona göre düzenle
+
 import '../../domain/entities/medication.dart';
+import '../auth/bloc/auth_bloc.dart';
 import 'bloc/medication_bloc.dart';
 
 class MedicationListScreen extends StatelessWidget {
@@ -14,34 +15,41 @@ class MedicationListScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('İlaçlarım'),
         actions: [
-         // medication_list_screen.dart'ta AppBar actions içinde
-     IconButton(
-     icon: const Icon(Icons.logout),
-     onPressed: () => context.read<AuthBloc>().add(const AuthSignOutRequested()),
-     ),
-
-      IconButton(
-    icon: const Icon(Icons.calendar_month_outlined),
-    tooltip: 'Hatırlatıcılar',
-    onPressed: () => context.push('/reminders'),
-     ),
-     IconButton(
-    icon: const Icon(Icons.logout),
-    onPressed: () =>
-        context.read<AuthBloc>().add(const AuthSignOutRequested()),
-     ),
+          IconButton(
+            icon: const Icon(Icons.calendar_month_outlined),
+            tooltip: 'Hatırlatıcılar',
+            onPressed: () => context.push('/reminders'),
+          ),
+          // Koşul 3: Etkileşim kontrolü
+          BlocBuilder<MedicationBloc, MedicationState>(
+            builder: (context, state) {
+              final meds = state is MedicationLoaded ? state.medications : <Medication>[];
+              return IconButton(
+                icon: const Icon(Icons.compare_arrows_rounded),
+                tooltip: 'Etkileşim Kontrolü',
+                onPressed: meds.length >= 2
+                    ? () => context.push('/interactions', extra: meds)
+                    : null,
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () =>
+                context.read<AuthBloc>().add(const AuthSignOutRequested()),
+          ),
         ],
       ),
       floatingActionButton: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // OCR Tarama Butonu
+          // İlaç KUTU ETİKETİ tarama butonu (ilaç adı, dozu vs. çıkarır)
           FloatingActionButton.small(
             heroTag: 'fab_ocr',
             onPressed: () => context.push('/ocr'),
-            tooltip: 'Etiket Tara (OCR)',
-            child: const Icon(Icons.document_scanner_outlined),
+            tooltip: 'İlaç Kutusu Tara — ilaç adı ve dozunu otomatik doldurur',
+            child: const Icon(Icons.qr_code_scanner_rounded),
           ),
           const SizedBox(height: 12),
           // Manuel İlaç Ekle Butonu
@@ -164,9 +172,29 @@ class _MedicationCard extends StatelessWidget {
                   extra: medication);
             } else if (value == 'delete') {
               _showDeleteDialog(context, medication);
+            } else if (value == 'summary') {
+              final uid = context.read<MedicationBloc>().state
+                  is MedicationLoaded
+                  ? (context.read<MedicationBloc>().state as MedicationLoaded)
+                      .medications
+                      .first
+                      .uid
+                  : medication.uid;
+              context.push('/ai-summary',
+                  extra: {'medication': medication, 'uid': uid});
             }
           },
           itemBuilder: (_) => const [
+            PopupMenuItem(
+              value: 'summary',
+              child: Row(
+                children: [
+                  Icon(Icons.auto_awesome, size: 18, color: Colors.purple),
+                  SizedBox(width: 8),
+                  Text('AI Özet'),
+                ],
+              ),
+            ),
             PopupMenuItem(value: 'edit', child: Text('Düzenle')),
             PopupMenuItem(
               value: 'delete',

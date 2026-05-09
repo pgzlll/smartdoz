@@ -4,37 +4,49 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../data/datasources/remote/firestore_interaction_datasource.dart';
+import '../data/datasources/remote/gemini_ai_datasource.dart';
 import '../data/datasources/remote/firestore_medication_datasource.dart';
 import '../data/datasources/remote/firestore_ocr_datasource.dart';
 import '../data/datasources/remote/firestore_reminder_datasource.dart';
 import '../data/datasources/remote/firestore_user_datasource.dart';
 import '../data/repositories/auth_repository_impl.dart';
+import '../data/repositories/interaction_repository_impl.dart';
 import '../data/repositories/medication_repository_impl.dart';
 import '../data/repositories/reminder_repository_impl.dart';
 import '../domain/repositories/auth_repository.dart';
+import '../domain/repositories/interaction_repository.dart';
 import '../domain/repositories/medication_repository.dart';
 import '../domain/repositories/ocr_repository.dart';
 import '../domain/repositories/reminder_repository.dart';
+import '../domain/usecases/ai_summary/get_medication_summary_use_case.dart';
+import '../domain/usecases/ai_summary/summarize_prospectus_use_case.dart';
 import '../domain/usecases/auth/get_auth_state_use_case.dart';
 import '../domain/usecases/auth/register_use_case.dart';
 import '../domain/usecases/auth/sign_in_use_case.dart';
 import '../domain/usecases/auth/sign_out_use_case.dart';
+import '../domain/usecases/interactions/check_drug_interaction_use_case.dart';
+import '../domain/usecases/interactions/detect_conflicts_use_case.dart';
+import '../domain/usecases/interactions/query_explicit_interaction_use_case.dart';
 import '../domain/usecases/medications/add_medication_use_case.dart';
 import '../domain/usecases/medications/delete_medication_use_case.dart';
 import '../domain/usecases/medications/update_medication_use_case.dart';
 import '../domain/usecases/medications/watch_medications_use_case.dart';
-import '../services/ocr/ml_kit_ocr_service.dart';
 import '../domain/usecases/reminders/acknowledge_reminder_use_case.dart';
 import '../domain/usecases/reminders/get_reminders_for_day_use_case.dart';
 import '../domain/usecases/reminders/snooze_reminder_use_case.dart';
+import '../domain/usecases/stock/decrement_stock_use_case.dart';
+import '../presentation/ai_summary/bloc/ai_summary_bloc.dart';
 import '../presentation/auth/bloc/auth_bloc.dart';
+import '../presentation/interactions/bloc/interaction_bloc.dart';
 import '../presentation/medications/bloc/medication_bloc.dart';
 import '../presentation/ocr/bloc/ocr_bloc.dart';
 import '../presentation/reminders/bloc/reminder_bloc.dart';
+import '../services/ai/conflict_detection_service.dart';
 import '../services/notification/local_notification_service.dart';
 import '../services/notification/notification_scheduler.dart';
+import '../services/ocr/ml_kit_ocr_service.dart';
 import '../services/stock/stock_notification_service.dart';
-import '../domain/usecases/stock/decrement_stock_use_case.dart';
 
 final sl = GetIt.instance;
 
@@ -58,6 +70,12 @@ Future<void> setupDependencies() async {
   sl.registerLazySingleton<FirestoreOcrDatasource>(
     () => FirestoreOcrDatasource(firestore: sl(), storage: sl()),
   );
+  sl.registerLazySingleton<FirestoreInteractionDatasource>(
+    () => FirestoreInteractionDatasource(firestore: sl()),
+  );
+  sl.registerLazySingleton<GeminiAiDatasource>(
+    () => GeminiAiDatasource(),
+  );
 
   // ── Repositories ───────────────────────────────────────────────────────────
   sl.registerLazySingleton<AuthRepository>(
@@ -78,6 +96,12 @@ Future<void> setupDependencies() async {
   );
   sl.registerLazySingleton<OcrRepository>(
     () => sl<FirestoreOcrDatasource>(),
+  );
+  sl.registerLazySingleton<InteractionRepository>(
+    () => InteractionRepositoryImpl(
+      firestoreDatasource: sl(),
+      geminiDatasource: sl(),
+    ),
   );
 
   // ── Services ───────────────────────────────────────────────────────────────
@@ -109,8 +133,19 @@ Future<void> setupDependencies() async {
   sl.registerFactory(() => AcknowledgeReminderUseCase(sl()));
   sl.registerFactory(() => SnoozeReminderUseCase(sl()));
 
+  // ── AI / Interaction Use Cases (Phase 5) ──────────────────────────────────
+  sl.registerFactory(() => CheckDrugInteractionUseCase(sl()));
+  sl.registerFactory(() => const DetectConflictsUseCase());
+  sl.registerFactory(() => QueryExplicitInteractionUseCase(sl()));
+  sl.registerFactory(() => GetMedicationSummaryUseCase(sl()));
+  sl.registerFactory(() => SummarizeProspectusUseCase(sl()));
+
   // ── OCR Services ─────────────────────────────────────────────────────────────
   sl.registerSingleton<MlKitOcrService>(MlKitOcrService.instance);
+
+  // ── AI Services (Phase 5) ─────────────────────────────────────────────────
+  sl.registerSingleton<ConflictDetectionService>(
+      ConflictDetectionService.instance);
 
   // ── Stock Services (Phase 3.5) ───────────────────────────────────────────────
   sl.registerLazySingleton<StockNotificationService>(
@@ -164,6 +199,23 @@ Future<void> setupDependencies() async {
       medicationRepository: sl(),
       firestore: sl(),
       scheduler: sl(),
+    ),
+  );
+
+  // ── Interaction BLoC (Phase 5) ─────────────────────────────────────────────
+  sl.registerFactory(
+    () => InteractionBloc(
+      checkInteraction: sl(),
+      queryExplicit: sl(),
+      repository: sl(),
+    ),
+  );
+
+  // ── AI Summary BLoC (Phase 5) ─────────────────────────────────────────────
+  sl.registerFactory(
+    () => AiSummaryBloc(
+      getSummary: sl(),
+      summarizeProspectus: sl(),
     ),
   );
 }
