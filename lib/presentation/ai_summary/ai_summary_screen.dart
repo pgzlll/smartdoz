@@ -49,8 +49,9 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Prospektüs Kağıdını Tara'),
         content: const Text(
-          'İlaç kutusunun içindeki katlanmış kağıdı (prospektüs) açın '
-          've kameraya tutun.\n\n'
+          'İlaç kutusunun içindeki katlanmış kağıdı (prospektüs) açın.\n\n'
+          'Özet kalitesi için sırayla iki fotoğraf çekeceksiniz: önce ön yüz, '
+          'sonra arka yüz.\n\n'
           '⚠️ Bu özellik ilaç KUTU ETİKETİ için değil, '
           'kutunun içindeki bilgi kağıdı içindir.',
         ),
@@ -70,32 +71,78 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
     if (confirmed == true) await _scanProspectus();
   }
 
-  /// Kullanıcı kameradan prospektüs fotoğrafı çeker →
-  /// ML Kit metni çıkarır → BLoC'a gönderilir.
+  /// Latin script ile tek görselden ham OCR metni.
+  Future<String> _recognizeRawText(String imagePath) async {
+    final inputImage = InputImage.fromFilePath(imagePath);
+    final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+    try {
+      final recognized = await recognizer.processImage(inputImage);
+      return recognized.text;
+    } finally {
+      recognizer.close();
+    }
+  }
+
+  /// Kameradan ön ve arka iki prospektüs fotoğrafı → ML Kit ile metin → BLoC.
   Future<void> _scanProspectus() async {
     final picker = ImagePicker();
-    final photo = await picker.pickImage(
+
+    final front = await picker.pickImage(
       source: ImageSource.camera,
       imageQuality: 90,
+      preferredCameraDevice: CameraDevice.rear,
     );
-    if (photo == null || !mounted) return;
+    if (front == null || !mounted) return;
+
+    final proceedWithBack = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Arka yüzü çekin'),
+        content: const Text(
+          'Kağıdı çevirin. Bir sonraki adımda prospektüsün arka yüzünü '
+          'fotoğraflayacaksınız; özet ön ve arka metni birlikte kullanır.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('İptal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Devam'),
+          ),
+        ],
+      ),
+    );
+    if (proceedWithBack != true || !mounted) return;
+
+    final back = await picker.pickImage(
+      source: ImageSource.camera,
+      imageQuality: 90,
+      preferredCameraDevice: CameraDevice.rear,
+    );
+    if (back == null || !mounted) return;
 
     setState(() => _isOcrRunning = true);
 
     try {
-      final inputImage = InputImage.fromFilePath(photo.path);
-      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
-      final recognized = await recognizer.processImage(inputImage);
-      recognizer.close();
-
-      final rawText = recognized.text;
+      final frontText = await _recognizeRawText(front.path);
+      final backText = await _recognizeRawText(back.path);
       if (!mounted) return;
+
+      final combined = [
+        '--- ÖN YÜZ ---',
+        frontText.trim(),
+        '--- ARKA YÜZ ---',
+        backText.trim(),
+      ].join('\n\n');
 
       context.read<AiSummaryBloc>().add(
             ProspectusOcrCompleted(
               medication: widget.medication,
               uid: widget.uid,
-              rawOcrText: rawText,
+              rawOcrText: combined,
             ),
           );
     } catch (_) {
