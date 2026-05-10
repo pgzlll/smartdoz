@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme.dart';
 import '../../domain/entities/medication.dart';
 import '../auth/bloc/auth_bloc.dart';
+import '../widgets/body_below_glass_app_bar.dart';
+import '../widgets/smart_doz_app_bar.dart';
 import 'bloc/medication_bloc.dart';
 
 class MedicationListScreen extends StatelessWidget {
@@ -12,7 +15,8 @@ class MedicationListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: SmartDozAppBar(
         title: const Text('İlaçlarım'),
         actions: [
           IconButton(
@@ -44,24 +48,56 @@ class MedicationListScreen extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // İlaç KUTU ETİKETİ tarama butonu (ilaç adı, dozu vs. çıkarır)
-          FloatingActionButton.small(
-            heroTag: 'fab_ocr',
-            onPressed: () => context.push('/ocr'),
-            tooltip: 'İlaç Kutusu Tara — ilaç adı ve dozunu otomatik doldurur',
-            child: const Icon(Icons.qr_code_scanner_rounded),
+          Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: AppTheme.fabGradient,
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.primaryColor.withValues(alpha: 0.35),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: FloatingActionButton.small(
+              heroTag: 'fab_ocr',
+              onPressed: () => context.push('/ocr'),
+              tooltip:
+                  'İlaç Kutusu Tara — ilaç adı ve dozunu otomatik doldurur',
+              backgroundColor: Colors.transparent,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              child: const Icon(Icons.qr_code_scanner_rounded),
+            ),
           ),
           const SizedBox(height: 12),
-          // Manuel İlaç Ekle Butonu
-          FloatingActionButton.extended(
-            heroTag: 'fab_add',
-            onPressed: () => context.push('/medications/add'),
-            icon: const Icon(Icons.add),
-            label: const Text('İlaç Ekle'),
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: AppTheme.fabGradient,
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.primaryColor.withValues(alpha: 0.35),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: FloatingActionButton.extended(
+              heroTag: 'fab_add',
+              onPressed: () => context.push('/medications/add'),
+              backgroundColor: Colors.transparent,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              icon: const Icon(Icons.add),
+              label: const Text('İlaç Ekle'),
+            ),
           ),
         ],
       ),
-      body: BlocConsumer<MedicationBloc, MedicationState>(
+      body: BodyBelowGlassAppBar(
+        child: BlocConsumer<MedicationBloc, MedicationState>(
         listener: (context, state) {
           if (state is MedicationActionSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -120,6 +156,7 @@ class MedicationListScreen extends StatelessWidget {
           );
         },
       ),
+      ),
     );
   }
 }
@@ -132,18 +169,15 @@ class _MedicationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLowStock =
         medication.stock.current <= medication.stock.minThreshold;
+    final accent = AppTheme.accentForMedicationName(medication.name);
 
     return Card(
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: isLowStock
-              ? Colors.red.shade100
-              : Theme.of(context).colorScheme.primaryContainer,
+          backgroundColor: isLowStock ? Colors.red.shade100 : accent.avatarBackground,
           child: Icon(
             Icons.medication_rounded,
-            color: isLowStock
-                ? Colors.red
-                : Theme.of(context).colorScheme.primary,
+            color: isLowStock ? Colors.red : accent.avatarForeground,
           ),
         ),
         title: Text(
@@ -184,19 +218,20 @@ class _MedicationCard extends StatelessWidget {
                   extra: {'medication': medication, 'uid': uid});
             }
           },
-          itemBuilder: (_) => const [
+          itemBuilder: (ctx) => [
             PopupMenuItem(
               value: 'summary',
               child: Row(
                 children: [
-                  Icon(Icons.auto_awesome, size: 18, color: Colors.purple),
-                  SizedBox(width: 8),
-                  Text('AI Özet'),
+                  Icon(Icons.auto_awesome,
+                      size: 18, color: Theme.of(ctx).colorScheme.primary),
+                  const SizedBox(width: 8),
+                  const Text('AI Özet'),
                 ],
               ),
             ),
-            PopupMenuItem(value: 'edit', child: Text('Düzenle')),
-            PopupMenuItem(
+            const PopupMenuItem(value: 'edit', child: Text('Düzenle')),
+            const PopupMenuItem(
               value: 'delete',
               child: Text('Sil', style: TextStyle(color: Colors.red)),
             ),

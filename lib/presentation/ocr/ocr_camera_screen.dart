@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../widgets/body_below_glass_app_bar.dart';
+import '../widgets/gradient_filled_button.dart';
+import '../widgets/smart_doz_app_bar.dart';
 import 'bloc/ocr_bloc.dart';
 import 'ocr_review_screen.dart';
 
@@ -50,11 +53,12 @@ class _OcrCameraScreenState extends State<OcrCameraScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: SmartDozAppBar(
         title: const Text('İlaç Etiketi Tara'),
         centerTitle: true,
       ),
-      body: SafeArea(
+      body: BodyBelowGlassAppBar(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -123,15 +127,13 @@ class _OcrCameraScreenState extends State<OcrCameraScreen> {
               const SizedBox(height: 40),
 
               // ── Kamera Butonu ──────────────────────────────────────────────
-              FilledButton.icon(
+              GradientFilledButtonIcon(
                 onPressed: _isPicking
                     ? null
                     : () => _pickImage(ImageSource.camera),
                 icon: const Icon(Icons.camera_alt_outlined),
                 label: const Text('Kamerayla Çek'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
+                minimumSize: const Size(double.infinity, 52),
               ),
               const SizedBox(height: 16),
 

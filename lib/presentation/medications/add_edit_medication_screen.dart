@@ -3,6 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../domain/entities/medication.dart';
+import '../widgets/body_below_glass_app_bar.dart';
+import '../widgets/gradient_filled_button.dart';
+import '../widgets/smart_doz_app_bar.dart';
 import 'bloc/medication_bloc.dart';
 
 class AddEditMedicationScreen extends StatefulWidget {
@@ -121,7 +124,8 @@ class _AddEditMedicationScreenState extends State<AddEditMedicationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: SmartDozAppBar(
         title: Text(_isEdit ? 'İlaç Düzenle' : 'İlaç Ekle'),
         actions: [
           TextButton(
@@ -130,139 +134,142 @@ class _AddEditMedicationScreenState extends State<AddEditMedicationScreen> {
           ),
         ],
       ),
-      body: BlocListener<MedicationBloc, MedicationState>(
-        listener: (context, state) {
-          if (state is MedicationError) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
-            );
-          }
-        },
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── Temel Bilgiler ─────────────────────────────────────────
-                _SectionHeader('Temel Bilgiler'),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'İlaç Adı *',
-                    prefixIcon: Icon(Icons.medication_rounded),
-                    border: OutlineInputBorder(),
+      body: BodyBelowGlassAppBar(
+        child: BlocListener<MedicationBloc, MedicationState>(
+          listener: (context, state) {
+            if (state is MedicationError) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(state.message)),
+              );
+            }
+          },
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ── Temel Bilgiler ─────────────────────────────────────────
+                  _SectionHeader('Temel Bilgiler'),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _nameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'İlaç Adı *',
+                      prefixIcon: Icon(Icons.medication_rounded),
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'İlaç adı gerekli'
+                        : null,
                   ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'İlaç adı gerekli' : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _dosageCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Doz (örn: 500mg, 10ml) *',
-                    prefixIcon: Icon(Icons.scale_outlined),
-                    border: OutlineInputBorder(),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _dosageCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Doz (örn: 500mg, 10ml) *',
+                      prefixIcon: Icon(Icons.scale_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Doz bilgisi gerekli'
+                        : null,
                   ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Doz bilgisi gerekli' : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _frequencyCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Kullanım Sıklığı (örn: 1x2, 2x3)',
-                    prefixIcon: Icon(Icons.repeat_rounded),
-                    border: OutlineInputBorder(),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _frequencyCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Kullanım Sıklığı (örn: 1x2, 2x3)',
+                      prefixIcon: Icon(Icons.repeat_rounded),
+                      border: OutlineInputBorder(),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
+                  const SizedBox(height: 24),
 
-                // ── Kullanım Saatleri ──────────────────────────────────────
-                _SectionHeader('Kullanım Saatleri'),
-                const SizedBox(height: 12),
-                ..._usageTimes.asMap().entries.map((entry) {
-                  final i = entry.key;
-                  final time = entry.value;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _pickTime(i),
-                            icon: const Icon(Icons.access_time),
-                            label: Text(time),
+                  // ── Kullanım Saatleri ──────────────────────────────────────
+                  _SectionHeader('Kullanım Saatleri'),
+                  const SizedBox(height: 12),
+                  ..._usageTimes.asMap().entries.map((entry) {
+                    final i = entry.key;
+                    final time = entry.value;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _pickTime(i),
+                              icon: const Icon(Icons.access_time),
+                              label: Text(time),
+                            ),
+                          ),
+                          if (_usageTimes.length > 1)
+                            IconButton(
+                              icon: const Icon(Icons.remove_circle_outline,
+                                  color: Colors.red),
+                              onPressed: () =>
+                                  setState(() => _usageTimes.removeAt(i)),
+                            ),
+                        ],
+                      ),
+                    );
+                  }),
+                  TextButton.icon(
+                    onPressed: () => setState(() => _usageTimes.add('12:00')),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Saat Ekle'),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // ── Stok Bilgileri ─────────────────────────────────────────
+                  _SectionHeader('Stok Bilgileri'),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _initialStockCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Başlangıç Stok',
+                            border: OutlineInputBorder(),
                           ),
                         ),
-                        if (_usageTimes.length > 1)
-                          IconButton(
-                            icon: const Icon(Icons.remove_circle_outline,
-                                color: Colors.red),
-                            onPressed: () =>
-                                setState(() => _usageTimes.removeAt(i)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _perDoseCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Doz Başına',
+                            border: OutlineInputBorder(),
                           ),
-                      ],
-                    ),
-                  );
-                }),
-                TextButton.icon(
-                  onPressed: () =>
-                      setState(() => _usageTimes.add('12:00')),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Saat Ekle'),
-                ),
-                const SizedBox(height: 24),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _minThresholdCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Min. Eşik',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 32),
 
-                // ── Stok Bilgileri ─────────────────────────────────────────
-                _SectionHeader('Stok Bilgileri'),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _initialStockCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Başlangıç Stok',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _perDoseCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Doz Başına',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _minThresholdCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Min. Eşik',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 32),
-
-                // ── Kaydet Butonu ──────────────────────────────────────────
-                FilledButton(
-                  onPressed: _onSave,
-                  child: Text(_isEdit ? 'Güncelle' : 'İlaç Ekle'),
-                ),
-              ],
+                  // ── Kaydet Butonu ──────────────────────────────────────────
+                  GradientFilledButton(
+                    onPressed: _onSave,
+                    child: Text(_isEdit ? 'Güncelle' : 'İlaç Ekle'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

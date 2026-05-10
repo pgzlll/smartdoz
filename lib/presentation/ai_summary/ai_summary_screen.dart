@@ -3,7 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../app/theme.dart';
 import '../../domain/entities/medication.dart';
+import '../widgets/body_below_glass_app_bar.dart';
+import '../widgets/gradient_filled_button.dart';
+import '../widgets/smart_doz_app_bar.dart';
 import 'bloc/ai_summary_bloc.dart';
 import 'bloc/ai_summary_event.dart';
 import 'bloc/ai_summary_state.dart';
@@ -55,8 +59,9 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('İptal'),
           ),
-          FilledButton(
+          GradientFilledButton(
             onPressed: () => Navigator.pop(ctx, true),
+            minimumSize: const Size(120, 48),
             child: const Text('Kamerayı Aç'),
           ),
         ],
@@ -79,8 +84,7 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
 
     try {
       final inputImage = InputImage.fromFilePath(photo.path);
-      final recognizer =
-          TextRecognizer(script: TextRecognitionScript.latin);
+      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
       final recognized = await recognizer.processImage(inputImage);
       recognizer.close();
 
@@ -111,7 +115,8 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: SmartDozAppBar(
         title: Text(widget.medication.name),
         centerTitle: true,
         actions: [
@@ -127,71 +132,88 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
           ),
         ],
       ),
-      // Prospektüs kağıdını tara → Gemini özetler
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _isOcrRunning ? null : _showProspectusScanInfo,
-        icon: _isOcrRunning
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : const Icon(Icons.description_outlined),
-        label: Text(_isOcrRunning ? 'Taranıyor...' : 'Prospektüs Kağıdını Tara'),
-        backgroundColor: Theme.of(context).colorScheme.secondary,
+      floatingActionButton: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: AppTheme.fabGradient,
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.primaryColor.withValues(alpha: 0.35),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: FloatingActionButton.extended(
+          onPressed: _isOcrRunning ? null : _showProspectusScanInfo,
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          icon: _isOcrRunning
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.description_outlined),
+          label:
+              Text(_isOcrRunning ? 'Taranıyor...' : 'Prospektüs Kağıdını Tara'),
+        ),
       ),
-      body: BlocBuilder<AiSummaryBloc, AiSummaryState>(
-        builder: (context, state) {
-          return switch (state) {
-            AiSummaryLoading() => const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 20),
-                    Text('Özet hazırlanıyor...'),
-                    SizedBox(height: 8),
-                    Text(
-                      'Groq AI ile analiz ediliyor',
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-            ProspectusScanning() => const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 20),
-                    Text('Prospektüs taranıyor...'),
-                  ],
-                ),
-              ),
-            AiSummaryLoaded(:final summary) => _SummaryContent(
-                medicationName: widget.medication.name,
-                dosage: widget.medication.dosage,
-                summary: summary.summaryText,
-                disclaimer: summary.disclaimer,
-                provider: summary.provider,
-                createdAt: summary.createdAt,
-              ),
-            AiSummaryError(:final message) => _ErrorView(
-                message: message,
-                isApiKeyError: message.contains('dart-define'),
-                onRetry: () => context.read<AiSummaryBloc>().add(
-                      SummaryRequested(
-                        medication: widget.medication,
-                        uid: widget.uid,
+      body: BodyBelowGlassAppBar(
+        child: BlocBuilder<AiSummaryBloc, AiSummaryState>(
+          builder: (context, state) {
+            return switch (state) {
+              AiSummaryLoading() => const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 20),
+                      Text('Özet hazırlanıyor...'),
+                      SizedBox(height: 8),
+                      Text(
+                        'Groq AI ile analiz ediliyor',
+                        style: TextStyle(color: Colors.grey, fontSize: 12),
                       ),
-                    ),
-              ),
-            _ => const SizedBox.shrink(),
-          };
-        },
+                    ],
+                  ),
+                ),
+              ProspectusScanning() => const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 20),
+                      Text('Prospektüs taranıyor...'),
+                    ],
+                  ),
+                ),
+              AiSummaryLoaded(:final summary) => _SummaryContent(
+                  medicationName: widget.medication.name,
+                  dosage: widget.medication.dosage,
+                  summary: summary.summaryText,
+                  disclaimer: summary.disclaimer,
+                  provider: summary.provider,
+                  createdAt: summary.createdAt,
+                ),
+              AiSummaryError(:final message) => _ErrorView(
+                  message: message,
+                  isApiKeyError: message.contains('dart-define'),
+                  onRetry: () => context.read<AiSummaryBloc>().add(
+                        SummaryRequested(
+                          medication: widget.medication,
+                          uid: widget.uid,
+                        ),
+                      ),
+                ),
+              _ => const SizedBox.shrink(),
+            };
+          },
+        ),
       ),
     );
   }
@@ -374,10 +396,11 @@ class _ErrorView extends StatelessWidget {
             ],
             const SizedBox(height: 24),
             if (!isApiKeyError)
-              FilledButton.icon(
+              GradientFilledButtonIcon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),
                 label: const Text('Tekrar Dene'),
+                minimumSize: const Size(double.infinity, 48),
               ),
           ],
         ),
@@ -394,18 +417,21 @@ class _SummarySections extends StatelessWidget {
 
   static const _sectionMeta = <String, (IconData, Color)>{
     // Yeni dashboard başlıkları
-    'ONEMLI UYARILAR':     (Icons.dangerous_outlined,            Color(0xFFB71C1C)),
-    'NE ICIN':             (Icons.medical_information_outlined,  Color(0xFF1565C0)),
-    'NASIL':               (Icons.medication_outlined,           Color(0xFF00695C)),
-    'DIKKAT':              (Icons.warning_amber_rounded,         Color(0xFFBF360C)),
-    'YAN ETKI':            (Icons.report_outlined,               Color(0xFFE65100)),
+    'ONEMLI UYARILAR': (Icons.dangerous_outlined, Color(0xFFB71C1C)),
+    'NE ICIN': (Icons.medical_information_outlined, Color(0xFF1565C0)),
+    'NASIL': (Icons.medication_outlined, Color(0xFF00695C)),
+    'DIKKAT': (Icons.warning_amber_rounded, Color(0xFFBF360C)),
+    'YAN ETKI': (Icons.report_outlined, Color(0xFFE65100)),
     // Eski başlıklar (önbellek uyumluluğu)
-    'Ne İçin Kullanılır':  (Icons.medical_information_outlined,  Color(0xFF1565C0)),
-    'Nasıl Kullanılır':    (Icons.medication_outlined,           Color(0xFF00695C)),
-    'Nasıl Çalışır':       (Icons.biotech_outlined,              Color(0xFF283593)),
-    'Yan Etkiler':         (Icons.report_outlined,               Color(0xFFE65100)),
-    'Dikkat Edilecekler':  (Icons.warning_amber_rounded,         Color(0xFFBF360C)),
-    'Dikkat':              (Icons.warning_amber_rounded,         Color(0xFFBF360C)),
+    'Ne İçin Kullanılır': (
+      Icons.medical_information_outlined,
+      Color(0xFF1565C0)
+    ),
+    'Nasıl Kullanılır': (Icons.medication_outlined, Color(0xFF00695C)),
+    'Nasıl Çalışır': (Icons.biotech_outlined, Color(0xFF283593)),
+    'Yan Etkiler': (Icons.report_outlined, Color(0xFFE65100)),
+    'Dikkat Edilecekler': (Icons.warning_amber_rounded, Color(0xFFBF360C)),
+    'Dikkat': (Icons.warning_amber_rounded, Color(0xFFBF360C)),
   };
 
   /// "Not:" ile başlayan footer notunu metnin geri kalanından ayırır.
@@ -424,10 +450,11 @@ class _SummarySections extends StatelessWidget {
     final sections = <({String title, String body})>[];
     final src = _summaryWithoutNote;
     // ### veya ## her ikisini de destekle (geriye dönük uyumluluk)
-    final pattern = RegExp(r'#{2,3}([^#]+?)#{2,3}\n?([\s\S]*?)(?=#{2,3}[^#]|$)');
+    final pattern =
+        RegExp(r'#{2,3}([^#]+?)#{2,3}\n?([\s\S]*?)(?=#{2,3}[^#]|$)');
     for (final m in pattern.allMatches(src)) {
       final title = (m.group(1) ?? '').trim();
-      final body  = (m.group(2) ?? '').trim();
+      final body = (m.group(2) ?? '').trim();
       if (title.isNotEmpty && body.isNotEmpty) {
         sections.add((title: title, body: body));
       }
@@ -458,7 +485,8 @@ class _SummarySections extends StatelessWidget {
                   )
                 : _SectionCard(
                     icon: (_sectionMeta[sec.title]?.$1) ?? Icons.info_outline,
-                    color: (_sectionMeta[sec.title]?.$2) ?? const Color(0xFF546E7A),
+                    color: (_sectionMeta[sec.title]?.$2) ??
+                        const Color(0xFF546E7A),
                     title: sec.title,
                     body: sec.body,
                   ),
@@ -515,11 +543,8 @@ class _SectionCard extends StatelessWidget {
 
   /// Gelen metni satırlara böler; madde işareti olan satırları bullet,
   /// diğerlerini paragraf olarak döndürür.
-  List<String> _lines() => body
-      .split('\n')
-      .map((l) => l.trim())
-      .where((l) => l.isNotEmpty)
-      .toList();
+  List<String> _lines() =>
+      body.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
 
   bool _isBullet(String line) =>
       line.startsWith('-') ||
@@ -534,13 +559,13 @@ class _SectionCard extends StatelessWidget {
 
   /// Başlığı kullanıcıya gösterilecek okunabilir hale çevirir.
   String get _displayTitle => switch (title) {
-    'ONEMLI UYARILAR' => 'ONEMLI UYARILAR',
-    'NE ICIN'         => 'NE ICIN KULLANILIR?',
-    'NASIL'           => 'NASIL KULLANILIR?',
-    'DIKKAT'          => 'DIKKAT',
-    'YAN ETKI'        => 'YAN ETKILER',
-    _                 => title,
-  };
+        'ONEMLI UYARILAR' => 'ONEMLI UYARILAR',
+        'NE ICIN' => 'NE ICIN KULLANILIR?',
+        'NASIL' => 'NASIL KULLANILIR?',
+        'DIKKAT' => 'DIKKAT',
+        'YAN ETKI' => 'YAN ETKILER',
+        _ => title,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -586,9 +611,7 @@ class _SectionCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      _isBullet(lines[i])
-                          ? _bulletText(lines[i])
-                          : lines[i],
+                      _isBullet(lines[i]) ? _bulletText(lines[i]) : lines[i],
                       softWrap: true,
                       style: const TextStyle(
                         color: Colors.white,

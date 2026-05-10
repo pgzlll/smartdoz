@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/conflict_result.dart';
+import '../widgets/body_below_glass_app_bar.dart';
+import '../widgets/gradient_filled_button.dart';
+import '../widgets/smart_doz_app_bar.dart';
 import '../../domain/entities/drug_interaction.dart';
 import '../../domain/entities/medication.dart';
 import 'bloc/interaction_bloc.dart';
@@ -31,58 +34,58 @@ class _InteractionCheckScreenState extends State<InteractionCheckScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: SmartDozAppBar(
         title: const Text('İlaç Etkileşim Kontrolü'),
         centerTitle: true,
       ),
-      body: BlocConsumer<InteractionBloc, InteractionState>(
-        listener: (context, state) {},
-        builder: (context, state) {
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _InfoBanner(),
-                const SizedBox(height: 24),
-                _MedicationPicker(
-                  label: '1. İlaç',
-                  medications: widget.medications,
-                  selected: _selectedA,
-                  excluded: _selectedB,
-                  onChanged: (med) => setState(() => _selectedA = med),
-                ),
-                const SizedBox(height: 16),
-                _MedicationPicker(
-                  label: '2. İlaç',
-                  medications: widget.medications,
-                  selected: _selectedB,
-                  excluded: _selectedA,
-                  onChanged: (med) => setState(() => _selectedB = med),
-                ),
-                const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: _selectedA != null && _selectedB != null
-                      ? () => context.read<InteractionBloc>().add(
-                            ExplicitInteractionQueried(
-                              medA: _selectedA!,
-                              medB: _selectedB!,
-                            ),
-                          )
-                      : null,
-                  icon: const Icon(Icons.search_rounded),
-                  label: const Text('Birlikte Alınabilir mi?'),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    textStyle: const TextStyle(fontSize: 16),
+      body: BodyBelowGlassAppBar(
+        child: BlocConsumer<InteractionBloc, InteractionState>(
+          listener: (context, state) {},
+          builder: (context, state) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _InfoBanner(),
+                  const SizedBox(height: 24),
+                  _MedicationPicker(
+                    label: '1. İlaç',
+                    medications: widget.medications,
+                    selected: _selectedA,
+                    excluded: _selectedB,
+                    onChanged: (med) => setState(() => _selectedA = med),
                   ),
-                ),
-                const SizedBox(height: 32),
-                _buildResult(state),
-              ],
-            ),
-          );
-        },
+                  const SizedBox(height: 16),
+                  _MedicationPicker(
+                    label: '2. İlaç',
+                    medications: widget.medications,
+                    selected: _selectedB,
+                    excluded: _selectedA,
+                    onChanged: (med) => setState(() => _selectedB = med),
+                  ),
+                  const SizedBox(height: 24),
+                  GradientFilledButtonIcon(
+                    onPressed: _selectedA != null && _selectedB != null
+                        ? () => context.read<InteractionBloc>().add(
+                              ExplicitInteractionQueried(
+                                medA: _selectedA!,
+                                medB: _selectedB!,
+                              ),
+                            )
+                        : null,
+                    icon: const Icon(Icons.search_rounded),
+                    label: const Text('Birlikte Alınabilir mi?'),
+                    minimumSize: const Size(double.infinity, 52),
+                  ),
+                  const SizedBox(height: 32),
+                  _buildResult(state),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -159,8 +162,7 @@ class _MedicationPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final available =
-        medications.where((m) => m.id != excluded?.id).toList();
+    final available = medications.where((m) => m.id != excluded?.id).toList();
 
     return DropdownButtonFormField<Medication>(
       value: selected,
@@ -218,17 +220,17 @@ class _InteractionResultCard extends StatelessWidget {
     final message = _cleanMessage;
 
     final levelColor = switch (interaction.warningLevel) {
-      InteractionWarningLevel.none     => Colors.green,
-      InteractionWarningLevel.low      => Colors.orange,
+      InteractionWarningLevel.none => Colors.green,
+      InteractionWarningLevel.low => Colors.orange,
       InteractionWarningLevel.moderate => Colors.deepOrange,
-      InteractionWarningLevel.high     => Colors.red,
+      InteractionWarningLevel.high => Colors.red,
     };
 
     final levelIcon = switch (interaction.warningLevel) {
-      InteractionWarningLevel.none     => Icons.check_circle_outline,
-      InteractionWarningLevel.low      => Icons.info_outline,
+      InteractionWarningLevel.none => Icons.check_circle_outline,
+      InteractionWarningLevel.low => Icons.info_outline,
       InteractionWarningLevel.moderate => Icons.warning_amber_outlined,
-      InteractionWarningLevel.high     => Icons.dangerous_outlined,
+      InteractionWarningLevel.high => Icons.dangerous_outlined,
     };
 
     // HIGH risk: kart tamamen kırmızı arka plan

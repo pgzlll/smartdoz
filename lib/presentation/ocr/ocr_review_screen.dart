@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/ocr_result.dart';
+import '../widgets/body_below_glass_app_bar.dart';
+import '../widgets/gradient_filled_button.dart';
+import '../widgets/smart_doz_app_bar.dart';
 import 'bloc/ocr_bloc.dart';
 
 /// OCR sonuç inceleme ve düzenleme ekranı.
@@ -36,8 +39,10 @@ class _OcrReviewScreenState extends State<OcrReviewScreen> {
     _resultId = result.id;
     _currentUid = result.uid;
     _nameCtrl = TextEditingController(text: result.extractedFields.name ?? '');
-    _dosageCtrl = TextEditingController(text: result.extractedFields.dosage ?? '');
-    _frequencyCtrl = TextEditingController(text: result.extractedFields.frequency ?? '');
+    _dosageCtrl =
+        TextEditingController(text: result.extractedFields.dosage ?? '');
+    _frequencyCtrl =
+        TextEditingController(text: result.extractedFields.frequency ?? '');
     _times = List.from(result.extractedFields.schedule ?? []);
   }
 
@@ -145,15 +150,18 @@ class _OcrReviewScreenState extends State<OcrReviewScreen> {
         // ── Yükleniyor ────────────────────────────────────────────────────────
         if (state is OcrLoading) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Tarama Sonucu')),
-            body: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 20),
-                  Text(state.message),
-                ],
+            extendBodyBehindAppBar: true,
+            appBar: SmartDozAppBar(title: const Text('Tarama Sonucu')),
+            body: BodyBelowGlassAppBar(
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 20),
+                    Text(state.message),
+                  ],
+                ),
               ),
             ),
           );
@@ -167,36 +175,40 @@ class _OcrReviewScreenState extends State<OcrReviewScreen> {
 
         // ── Diğer durumlar (initial, error, vs.) ──────────────────────────────
         return Scaffold(
-          appBar: AppBar(title: const Text('Tarama Sonucu')),
-          body: Center(
-            child: state is OcrError
-                ? Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.error_outline,
-                          size: 64,
-                          color: Theme.of(context).colorScheme.error),
-                      const SizedBox(height: 12),
-                      Text(state.message, textAlign: TextAlign.center),
-                    ],
-                  )
-                : const CircularProgressIndicator(),
+          extendBodyBehindAppBar: true,
+          appBar: SmartDozAppBar(title: const Text('Tarama Sonucu')),
+          body: BodyBelowGlassAppBar(
+            child: Center(
+              child: state is OcrError
+                  ? Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.error_outline,
+                            size: 64,
+                            color: Theme.of(context).colorScheme.error),
+                        const SizedBox(height: 12),
+                        Text(state.message, textAlign: TextAlign.center),
+                      ],
+                    )
+                  : const CircularProgressIndicator(),
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _buildReviewForm(BuildContext context, OcrResult result, String? rawText) {
+  Widget _buildReviewForm(
+      BuildContext context, OcrResult result, String? rawText) {
     return Scaffold(
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: SmartDozAppBar(
         title: const Text('Taranan Bilgileri İncele'),
         centerTitle: true,
         actions: [
           TextButton.icon(
             onPressed: _onReject,
-            icon: Icon(Icons.close,
-                color: Theme.of(context).colorScheme.error),
+            icon: Icon(Icons.close, color: Theme.of(context).colorScheme.error),
             label: Text(
               'Reddet',
               style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -204,156 +216,157 @@ class _OcrReviewScreenState extends State<OcrReviewScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Bilgi Notu ─────────────────────────────────────────────────
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .primaryContainer
-                      .withOpacity(0.4),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color: Theme.of(context).colorScheme.primary, width: 1),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.info_outline,
-                        color: Theme.of(context).colorScheme.primary),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Aşağıdaki bilgiler ilaç etiketinden okundu. '
-                        'Lütfen kontrol edip gerekirse düzelt.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // ── Temel Alanlar ──────────────────────────────────────────────
-              _SectionHeader('İlaç Bilgileri'),
-              const SizedBox(height: 12),
-              _EditableField(
-                controller: _nameCtrl,
-                label: 'İlaç Adı *',
-                icon: Icons.medication_rounded,
-                fuzzyMatches: result.fuzzyMatches['name'],
-                onFuzzySelect: (v) => setState(() => _nameCtrl.text = v),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'İlaç adı gerekli' : null,
-              ),
-              const SizedBox(height: 12),
-              _EditableField(
-                controller: _dosageCtrl,
-                label: 'Doz (örn: 500mg)',
-                icon: Icons.scale_outlined,
-                fuzzyMatches: result.fuzzyMatches['dosage'],
-                onFuzzySelect: (v) => setState(() => _dosageCtrl.text = v),
-              ),
-              const SizedBox(height: 12),
-              _EditableField(
-                controller: _frequencyCtrl,
-                label: 'Kullanım Sıklığı (örn: 2x1)',
-                icon: Icons.repeat_rounded,
-                fuzzyMatches: result.fuzzyMatches['frequency'],
-                onFuzzySelect: (v) => setState(() => _frequencyCtrl.text = v),
-              ),
-              const SizedBox(height: 24),
-
-              // ── Kullanım Saatleri ──────────────────────────────────────────
-              _SectionHeader('Kullanım Saatleri'),
-              const SizedBox(height: 12),
-              ..._times.asMap().entries.map((e) {
-                final i = e.key;
-                final t = e.value;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+      body: BodyBelowGlassAppBar(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Bilgi Notu ─────────────────────────────────────────────────
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer
+                        .withOpacity(0.4),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                        color: Theme.of(context).colorScheme.primary, width: 1),
+                  ),
                   child: Row(
                     children: [
+                      Icon(Icons.info_outline,
+                          color: Theme.of(context).colorScheme.primary),
+                      const SizedBox(width: 8),
                       Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _pickTime(i),
-                          icon: const Icon(Icons.access_time),
-                          label: Text(t),
+                        child: Text(
+                          'Aşağıdaki bilgiler ilaç etiketinden okundu. '
+                          'Lütfen kontrol edip gerekirse düzelt.',
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
-                      if (_times.length > 1)
-                        IconButton(
-                          icon: const Icon(Icons.remove_circle_outline,
-                              color: Colors.red),
-                          onPressed: () =>
-                              setState(() => _times.removeAt(i)),
-                        ),
                     ],
                   ),
-                );
-              }),
-              TextButton.icon(
-                onPressed: () => setState(() => _times.add('08:00')),
-                icon: const Icon(Icons.add),
-                label: const Text('Saat Ekle'),
-              ),
-              const SizedBox(height: 32),
+                ),
+                const SizedBox(height: 24),
 
-              // ── Ham OCR Metni (Debug) ──────────────────────────────────────
-              if (rawText != null && rawText.isNotEmpty)
-                ExpansionTile(
-                  title: Text(
-                    'ML Kit Ham Çıktısı',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.outline,
+                // ── Temel Alanlar ──────────────────────────────────────────────
+                _SectionHeader('İlaç Bilgileri'),
+                const SizedBox(height: 12),
+                _EditableField(
+                  controller: _nameCtrl,
+                  label: 'İlaç Adı *',
+                  icon: Icons.medication_rounded,
+                  fuzzyMatches: result.fuzzyMatches['name'],
+                  onFuzzySelect: (v) => setState(() => _nameCtrl.text = v),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'İlaç adı gerekli'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                _EditableField(
+                  controller: _dosageCtrl,
+                  label: 'Doz (örn: 500mg)',
+                  icon: Icons.scale_outlined,
+                  fuzzyMatches: result.fuzzyMatches['dosage'],
+                  onFuzzySelect: (v) => setState(() => _dosageCtrl.text = v),
+                ),
+                const SizedBox(height: 12),
+                _EditableField(
+                  controller: _frequencyCtrl,
+                  label: 'Kullanım Sıklığı (örn: 2x1)',
+                  icon: Icons.repeat_rounded,
+                  fuzzyMatches: result.fuzzyMatches['frequency'],
+                  onFuzzySelect: (v) => setState(() => _frequencyCtrl.text = v),
+                ),
+                const SizedBox(height: 24),
+
+                // ── Kullanım Saatleri ──────────────────────────────────────────
+                _SectionHeader('Kullanım Saatleri'),
+                const SizedBox(height: 12),
+                ..._times.asMap().entries.map((e) {
+                  final i = e.key;
+                  final t = e.value;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _pickTime(i),
+                            icon: const Icon(Icons.access_time),
+                            label: Text(t),
+                          ),
                         ),
-                  ),
-                  children: [
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: SelectableText(
-                        rawText,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontFamily: 'monospace',
-                            ),
-                      ),
+                        if (_times.length > 1)
+                          IconButton(
+                            icon: const Icon(Icons.remove_circle_outline,
+                                color: Colors.red),
+                            onPressed: () => setState(() => _times.removeAt(i)),
+                          ),
+                      ],
                     ),
-                  ],
+                  );
+                }),
+                TextButton.icon(
+                  onPressed: () => setState(() => _times.add('08:00')),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Saat Ekle'),
                 ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 32),
 
-              // ── Onayla Butonu ──────────────────────────────────────────────
-              FilledButton.icon(
-                onPressed: _onConfirm,
-                icon: const Icon(Icons.check_circle_outline),
-                label: const Text('Onayla ve Kaydet'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Onaylamadan önce tüm bilgileri kontrol edin. '
-                'Kaydedilen bilgiler ilaç takibinizde kullanılacaktır.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                // ── Ham OCR Metni (Debug) ──────────────────────────────────────
+                if (rawText != null && rawText.isNotEmpty)
+                  ExpansionTile(
+                    title: Text(
+                      'ML Kit Ham Çıktısı',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
                     ),
-                textAlign: TextAlign.center,
-              ),
-            ],
+                    children: [
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: SelectableText(
+                          rawText,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    fontFamily: 'monospace',
+                                  ),
+                        ),
+                      ),
+                    ],
+                  ),
+                const SizedBox(height: 16),
+
+                // ── Onayla Butonu ──────────────────────────────────────────────
+                GradientFilledButtonIcon(
+                  onPressed: _onConfirm,
+                  icon: const Icon(Icons.check_circle_outline),
+                  label: const Text('Onayla ve Kaydet'),
+                  minimumSize: const Size(double.infinity, 52),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Onaylamadan önce tüm bilgileri kontrol edin. '
+                  'Kaydedilen bilgiler ilaç takibinizde kullanılacaktır.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -420,8 +433,7 @@ class _EditableField extends StatelessWidget {
             spacing: 6,
             children: fuzzyMatches!.take(3).map((c) {
               return ActionChip(
-                label: Text(
-                    '${c.candidate} (${(c.score * 100).round()}%)'),
+                label: Text('${c.candidate} (${(c.score * 100).round()}%)'),
                 onPressed: () => onFuzzySelect?.call(c.candidate),
                 avatar: const Icon(Icons.auto_fix_high, size: 16),
               );
