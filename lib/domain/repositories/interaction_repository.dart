@@ -76,6 +76,6 @@ final class ApiKeyMissingFailure extends InteractionFailure {
       : super(
           'Gemini API anahtarı tanımlı değil.\n\n'
           'Uygulamayı şu komutla çalıştırın:\n'
-          'flutter run -d <cihaz> --dart-define=GEMINI_API_KEY=AIzaSy...',
+          'flutter run -d <cihaz> --dart-define=GROQ_API_KEY=gsk_...',
         );
 }

@@ -448,7 +448,7 @@ class _ErrorCard extends StatelessWidget {
                   border: Border.all(color: Colors.orange.shade400),
                 ),
                 child: const SelectableText(
-                  'flutter run -d <cihaz>\n  --dart-define=GEMINI_API_KEY=gsk_...',
+                  'flutter run -d <cihaz>\n  --dart-define=GROQ_API_KEY=gsk_...',
                   style: TextStyle(
                     fontFamily: 'monospace',
                     fontSize: 11,

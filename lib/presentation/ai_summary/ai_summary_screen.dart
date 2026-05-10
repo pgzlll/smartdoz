@@ -436,7 +436,7 @@ class _ErrorView extends StatelessWidget {
                   border: Border.all(color: Colors.orange.shade200),
                 ),
                 child: const SelectableText(
-                  'flutter run -d <cihaz>\n  --dart-define=GEMINI_API_KEY=AIzaSy...',
+                  'flutter run -d <cihaz>\n  --dart-define=GROQ_API_KEY=gsk_...',
                   style: TextStyle(fontFamily: 'monospace', fontSize: 12),
                 ),
               ),

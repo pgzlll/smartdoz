@@ -12,9 +12,9 @@ import '../../models/drug_interaction_model.dart';
 /// API anahtarı almak için: https://console.groq.com → API Keys
 ///
 /// Çalıştırmak için:
-///   flutter run --dart-define=GEMINI_API_KEY=gsk_...
+///   flutter run --dart-define=GROQ_API_KEY=gsk_...
 class GeminiAiDatasource {
-  GeminiAiDatasource() : _apiKey = const String.fromEnvironment('GEMINI_API_KEY');
+  GeminiAiDatasource() : _apiKey = const String.fromEnvironment('GROQ_API_KEY');
 
   final String _apiKey;
 
