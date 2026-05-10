@@ -134,21 +134,47 @@ SmartDoz is an intelligent medication management system designed to help patient
 
 ---
 
-### Phase 6 — Notifications on Firebase Spark (`feature/notifications`)
-**Goal:** Deliver reliable dose reminders **without Blaze or Cloud Functions**—local notifications are the primary channel; there is no server-side `dispatchReminders` or Cloud Scheduler.
+### Phase 6 — Caregiver Awareness + MISSED Pipeline (Spark, no Cloud Functions) (`feature/notifications`)
+**Goal:** After Phase 3 local reminders, implement **grace-period MISSED detection** on the patient device and **notify the caregiver without a server FCM sender** by using **Firestore as the signal channel** (real-time listener → local notification on the caregiver app). No Blaze billing required.
 
-**Design (preserves Clean Architecture):** The same `reminders/` FSM and repository contracts apply. “Backend work” lives in **domain use cases** and **scheduler services** on the client, not in Cloud Functions.
+**Design (preserves Clean Architecture):**
+- **Domain:** `MarkMissedUseCase` (or equivalent) encapsulates: load reminder by id → if status is still actionable (`PENDING` / `NOTIFIED`) after grace → transition `reminders/` to `MISSED`, optionally append **`escalationEvents/`** for caregiver relay (behavioral payload only; Rule 7).
+- **Data:** Repository implementations perform Firestore reads/writes; caregiver path uses the same `escalationEvents` schema with consent gates.
+- **Services:** `services/background/missed_reminder_task.dart` — platform background entry point calling the use case (no business logic in the callback beyond wiring).
 
 **Deliverables:**
-- `flutter_local_notifications` + rolling-window scheduling (continues Phase 3 core)
-- **MISSED transition without Cloud Functions:** client-side grace handling—app launch, notification action callbacks, and platform background tasks (e.g. WorkManager / AlarmManager; iOS within allowed APIs) update `reminders/` in Firestore
-- Optional `fcm_tokens/{uid}` registration for a future sender; **default Spark path has no server FCM dispatcher**—do not rely on silent server-initiated push
-- Notification preferences UI aligned with `users.notificationPrefs`
+
+1. **Background scheduling (`workmanager` + platform notes)**  
+   - Register a **one-off** task when a reminder row is committed (unique tag per `reminderId`, e.g. `missed_check_$reminderId`).  
+   - **Earliest run:** `plannedAt + notificationPrefs.missedGraceMinutes` (not a fixed 30 minutes—user-selectable 15 / 30 / 60).  
+   - Task handler: read `reminders/{reminderId}`; if still `PENDING` or `NOTIFIED`, invoke **MarkMissedUseCase**.  
+   - **Android:** WorkManager as primary. **iOS:** document constraints (`workmanager` / `BGTaskScheduler` limitations); fallback: MISSED reconciliation on app resume + notification callbacks where Phase 6 cannot schedule reliably.
+
+2. **Firestore relay (caregiver notification without server push)**  
+   - On MISSED (when caregiver escalation is enabled and consent allows), patient client writes **`escalationEvents/{eventId}`** with behavioral-only fields (Rule 7).  
+   - Caregiver app uses a **Firestore snapshot listener** (filtered query by linked caregiver identity—see `firebase_schema.md`) and triggers **`flutter_local_notifications`** on the caregiver device. **No FCM server key** is required for this path.
+
+3. **Caregiver FCM token on patient profile (optional / forward-looking)**  
+   - Store **`users/{patientUid}.caregiverContact.fcmToken`** (and refresh on caregiver app launch) if you later add hybrid delivery; the Spark relay works with listener + local notification alone.
+
+4. **Notification preferences UI** (`presentation/settings/notification_preferences_screen.dart`)  
+   - Toggles and values persisted to **`users.notificationPrefs`**: missed follow-up enabled, caregiver notify enabled, grace delay (15 / 30 / 60 minutes). Background task reads these prefs before scheduling or executing checks.
+
+**Suggested file layout (aligned with your draft):**
+```
+lib/
+├── services/background/missed_reminder_task.dart
+├── domain/usecases/reminders/mark_missed_use_case.dart
+├── data/repositories/ (escalation / reminder implementations as needed)
+└── presentation/settings/notification_preferences_screen.dart
+```
 
 **Acceptance criteria:**
-- Dose reminders fire via **locally OS-scheduled** notifications when the app is backgrounded or killed, within platform limits
-- MISSED is applied using client policy when the grace period elapses (no server cron)
-- No dependency on Cloud Scheduler or scheduled Cloud Functions
+- MISSED is applied only when grace elapsed and reminder was never ACKED/SNOOZED to completion; idempotent where possible (no duplicate `escalationEvents` for the same dose window when prefs disallow).
+- Caregiver receives a **local** notification only when consent + prefs allow; message content is **behavioral only**.
+- No Cloud Functions or Cloud Scheduler dependency.
+
+**Note on `doseEvents`:** Legacy docs stated no row for pure MISSED. Prefer **`reminders.status = MISSED` + `escalationEvents`** for caregiver analytics. If the team also wants a **`doseEvents` append-only system row** for MISSED, extend the schema and relax Rule 8 wording in a dedicated ADR—do not bypass immutability silently.
 
 ---
 
@@ -189,22 +215,21 @@ SmartDoz is an intelligent medication management system designed to help patient
 
 ---
 
-### Phase 9 — Personalization + Escalation (client-suggested, Spark) (`feature/smart-features`)
-**Goal:** Behavioral suggestions and caregiver awareness **without** `evaluatePersonalization` or `sendEscalationNotification` Cloud Functions.
+### Phase 9 — Personalization (client-suggested, Spark) (`feature/smart-features`)
+**Goal:** Behavioral **suggestions** (time shifts, secondary reminders, voice readout hints) **without** Cloud Functions. **Caregiver relay and MISSED infrastructure live in Phase 6**; Phase 9 must not duplicate that pipeline.
 
-**Design:** Suggestion generation runs on the client from `doseEvents` and optional `analyticsDaily` mirror. `personalizationParams/{uid}` holds **suggestions only** until the user confirms in the UI. On escalation threshold, the client appends `escalationEvents` and surfaces **user-initiated** outreach (share sheet, `sms:` / `mailto:` templates) with **behavioral-only** text (see CLAUDE.md Rule 7). Silent server push to a caregiver requires a sender not available on Spark alone.
+**Design:** Client-side rules read `doseEvents` and optional `analyticsDaily` mirror. `personalizationParams/{uid}` holds **suggestions only** until confirmed in the UI. Optional **additional** escalations (e.g. sustained low adherence) may append further `escalationEvents` using the **same** collection and consent rules as Phase 6—different `reason` values only.
 
 **Deliverables:**
-- Rule-based pattern detection (snooze patterns, miss rate, late acknowledgment)
-- Bounded time-shift and secondary-reminder **suggestions** (UI confirmation required)
-- `personalizationParams/{uid}` and `escalationEvents` audit trail
-- No automatic application of personalization without explicit user action
+- Pattern detection (snooze habits, miss rate, late acknowledgment)
+- Bounded time-shift and secondary-reminder **suggestions** (explicit UI confirmation)
+- `personalizationParams/{uid}` updates (suggestion fields)
+- No automatic application of personalization without user action
 
 **Acceptance criteria:**
 - No personalization is applied without user confirmation
-- Escalation requires consent and a configured caregiver contact
-- Caregiver-facing content is behavioral only; no clinical identifiers
-- Hedged language in any user-facing copy; no Blaze/CF requirement
+- Caregiver-facing signals remain behavioral-only (Rule 7); Phase 6 relay patterns reused where applicable
+- No Blaze/CF requirement
 
 ---
 
@@ -215,7 +240,8 @@ SmartDoz is an intelligent medication management system designed to help patient
 | Groq API rate limit (14.400 req/day free tier) | Low | Low | Strict trigger gates; cache-first reads; bounded output tokens |
 | OCR accuracy on Turkish labels | High | High | Fuzzy validation + mandatory user review |
 | Background notification delivery inconsistency (iOS) | Medium | High | Local notifications as primary; optional FCM only if a sender exists |
-| Spark: no server MISSED/caregiver push | Medium | Medium | Client grace + user-triggered caregiver channels; document platform limits |
+| Spark: background MISSED task killed or delayed (OS) | Medium | Medium | WorkManager + iOS BG limits; reconcile on app resume |
+| Caregiver Firestore listener scalability / rules complexity | Low | Medium | Indexed queries by `notifiedCaregiverUid`; minimal payload |
 | Firestore trigger chain cascade (if using Cloud Functions) | Low | High | Max 2-hop chains; N/A on pure Spark |
 | Caregiver privacy breach | Low | Critical | Consent gate + behavioral-only content |
 | RRULE edge cases (DST, leap year) | Medium | Medium | RFC 5545 library + unit tests |

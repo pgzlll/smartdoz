@@ -4,7 +4,8 @@ This directory requires the **Firebase Blaze** plan to deploy. The project **Pha
 
 ## Spark mode (free tier)
 
-- Reminders: **`flutter_local_notifications`** + client rolling batch; MISSED via client grace logic and Firestore updates.
+- **Phase 6:** WorkManager (Android) missed-check tasks → `MarkMissedUseCase`; caregiver alerts via **`escalationEvents` + snapshot listener + local notification** (no server FCM).
+- Reminders: **`flutter_local_notifications`** + client rolling batch; MISSED via background task / resume reconciliation.
 - Analytics: **domain use cases** aggregate `doseEvents`; optional `analyticsDaily` mirroring with strict rules.
 - Personalization / escalation: **client** suggestion engine and audit logs; caregiver outreach via **user-initiated** channels unless you add a remote sender later.
 
