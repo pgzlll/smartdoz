@@ -35,10 +35,10 @@ class SmartDozAppBar extends StatelessWidget implements PreferredSizeWidget {
           filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: scheme.surface.withOpacity(0.72),
+              color: scheme.surface.withValues(alpha: 0.72),
               border: Border(
                 bottom: BorderSide(
-                  color: scheme.outlineVariant.withOpacity(0.35),
+                  color: scheme.outlineVariant.withValues(alpha: 0.35),
                 ),
               ),
             ),

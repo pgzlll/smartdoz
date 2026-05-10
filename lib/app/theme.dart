@@ -72,10 +72,10 @@ class AppTheme {
             fontWeight: FontWeight.bold,
           ),
         ),
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           color: Colors.white,
           elevation: 3,
-          shadowColor: const Color(0xFF64748B).withOpacity(0.12),
+          shadowColor: const Color(0xFF64748B).withValues(alpha: 0.12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
             side: BorderSide.none,
