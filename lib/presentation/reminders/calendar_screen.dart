@@ -113,7 +113,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               padding: const EdgeInsets.all(20),
                               decoration: BoxDecoration(
                                 color: scheme.primaryContainer
-                                    .withValues(alpha: 0.45),
+                                    .withOpacity(0.45),
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -225,7 +225,7 @@ class _DaySelector extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF64748B).withValues(alpha: 0.1),
+              color: const Color(0xFF64748B).withOpacity(0.1),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -260,15 +260,15 @@ class _DaySelector extends StatelessWidget {
                           color: isSelected
                               ? null
                               : isToday
-                                  ? scheme.secondary.withValues(alpha: 0.12)
+                                  ? scheme.secondary.withOpacity(0.12)
                                   : scheme.surfaceContainerHighest,
                           border: Border.all(
                             color: isSelected
                                 ? Colors.transparent
                                 : isToday
-                                    ? scheme.secondary.withValues(alpha: 0.65)
+                                    ? scheme.secondary.withOpacity(0.65)
                                     : scheme.outlineVariant
-                                        .withValues(alpha: 0.6),
+                                        .withOpacity(0.6),
                             width: isToday && !isSelected ? 2 : 1,
                           ),
                         ),
@@ -283,7 +283,7 @@ class _DaySelector extends StatelessWidget {
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: isSelected
-                                      ? Colors.white.withValues(alpha: 0.95)
+                                      ? Colors.white.withOpacity(0.95)
                                       : scheme.onSurfaceVariant,
                                 ),
                               ),
@@ -414,7 +414,7 @@ _StatusAccent _statusAccent(BuildContext context, ReminderStatus status) {
       ),
     ReminderStatus.notified => _StatusAccent(
         icon: Icons.notifications_active_rounded,
-        background: scheme.secondary.withValues(alpha: 0.18),
+        background: scheme.secondary.withOpacity(0.18),
         foreground: scheme.secondary,
       ),
     ReminderStatus.acked => _StatusAccent(
@@ -429,7 +429,7 @@ _StatusAccent _statusAccent(BuildContext context, ReminderStatus status) {
       ),
     ReminderStatus.missed => _StatusAccent(
         icon: Icons.cancel_rounded,
-        background: scheme.errorContainer.withValues(alpha: 0.65),
+        background: scheme.errorContainer.withOpacity(0.65),
         foreground: scheme.error,
       ),
   };
@@ -486,10 +486,10 @@ class _ConflictBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: amber.withValues(alpha: 0.45)),
+          border: Border.all(color: amber.withOpacity(0.45)),
           boxShadow: [
             BoxShadow(
-              color: amber.withValues(alpha: 0.08),
+              color: amber.withOpacity(0.08),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -523,7 +523,7 @@ class _ConflictBanner extends StatelessWidget {
                     '• ${c.medNameA} — ${c.medNameB}  '
                     '(${c.timeDiffMinutes} dk arayla)',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurface.withValues(alpha: 0.85),
+                          color: scheme.onSurface.withOpacity(0.85),
                           height: 1.35,
                         ),
                   ),

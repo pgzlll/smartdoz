@@ -43,7 +43,7 @@ class AuthBrandHeader extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
+                        color: Colors.white.withOpacity(0.22),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Icon(
@@ -75,7 +75,7 @@ class AuthBrandHeader extends StatelessWidget {
                                   .textTheme
                                   .bodyMedium
                                   ?.copyWith(
-                                    color: Colors.white.withValues(alpha: 0.92),
+                                    color: Colors.white.withOpacity(0.92),
                                     height: 1.25,
                                   ),
                             ),

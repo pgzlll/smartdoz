@@ -54,7 +54,7 @@ class MedicationListScreen extends StatelessWidget {
               gradient: AppTheme.fabGradient,
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.35),
+                  color: AppTheme.primaryColor.withOpacity(0.35),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -78,7 +78,7 @@ class MedicationListScreen extends StatelessWidget {
               gradient: AppTheme.fabGradient,
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.35),
+                  color: AppTheme.primaryColor.withOpacity(0.35),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),

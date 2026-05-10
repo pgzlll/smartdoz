@@ -25,7 +25,7 @@ class GradientFilledButton extends StatelessWidget {
     final disabled = onPressed == null;
 
     final overlayForeground = disabled
-        ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38)
+        ? Theme.of(context).colorScheme.onSurface.withOpacity(0.38)
         : Colors.white;
 
     return IconTheme.merge(
@@ -58,7 +58,7 @@ class GradientFilledButton extends StatelessWidget {
                   disabledForegroundColor: Theme.of(context)
                       .colorScheme
                       .onSurface
-                      .withValues(alpha: 0.38),
+                      .withOpacity(0.38),
                   minimumSize: minimumSize,
                   padding: padding,
                   shape: RoundedRectangleBorder(
