@@ -2,7 +2,7 @@
 
 ## Deployment tier and writers
 
-The **same document shapes** support **Blaze + Cloud Functions** and **Spark (no Cloud Functions)**. If functions are not deployed, authorized **client** writes may replace server writers for derived documents (`analyticsDaily`, suggestion fields in `personalizationParams`, `escalationEvents`). Security rules must validate schema, owner id, and idempotency. The abbreviated rules below use `allow write: if false` as a placeholder—update `firestore.rules` for Spark as described in `plan.md` Phase 7 and Phase 9.
+The **same document shapes** support **Blaze + Cloud Functions** and **Spark (no Cloud Functions)**. If functions are not deployed, authorized **client** writes may replace server writers for derived documents (`analyticsDaily`, suggestion fields in `personalizationParams`, `escalationEvents`). Security rules must validate schema, owner id, and idempotency. The abbreviated rules below use `allow write: if false` as a placeholder—update `firestore.rules` for Spark as described in `plan.md` (Phases 6–9).
 
 ## Firestore Collections Overview
 
@@ -17,7 +17,7 @@ The **same document shapes** support **Blaze + Cloud Functions** and **Spark (no
 | `ocrResults/{resultId}` | Parsed OCR output (awaiting user confirmation) | **Client** (ML Kit on-device, OcrBloc) | Module 4 (client) |
 | `analyticsDaily/{uid_date}` | Pre-computed daily adherence metrics | Cloud Function **or** authenticated client (Spark; merge rules) | Modules 6, 7 |
 | `personalizationParams/{uid}` | Behavioral suggestions (not auto-applied) | Cloud Function **or** authenticated client (Spark; suggestions only) | Module 2 |
-| `escalationEvents/{eventId}` | Caregiver escalation audit log | Cloud Function **or** authenticated client (Spark) | Module 7 |
+| `escalationEvents/{eventId}` | Caregiver escalation log + MISSED relay (Phase 6) | Patient/caregiver clients (Spark) | Patient Module 2 / caregiver listener |
 | `fcm_tokens/{uid}` | FCM push token registry | Module 1 (client) | Client / optional future sender |
 | `interactions/{interactionId}` | Cached AI drug interaction checks | Client cache **or** Cloud Function | Client |
 | `ai_summaries/{medId}` | Cached AI drug leaflet summaries | Client cache **or** Cloud Function | Client |
@@ -36,17 +36,22 @@ The **same document shapes** support **Blaze + Cloud Functions** and **Spark (no
   email:              string,
   displayName:        string,
   notificationPrefs: {
-    localEnabled:     boolean,
-    fcmEnabled:       boolean,
-    defaultSnoozeMins: number,          // default: 10
-    language:         string,           // 'tr' | 'en'
-    speechRate:       number            // TTS rate, 0.5–2.0
+    localEnabled:       boolean,
+    fcmEnabled:         boolean,
+    defaultSnoozeMins:  number,          // default: 10
+    missedCheckEnabled: boolean,          // Phase 6: run grace-period MISSED task
+    notifyCaregiverOnMissed: boolean,     // Phase 6: write escalationEvents when MISSED
+    missedGraceMinutes: number,           // 15 | 30 | 60 — delay before MISSED check
+    language:           string,           // 'tr' | 'en'
+    speechRate:         number            // TTS rate, 0.5–2.0
   },
   caregiverContact: {
     name:             string | null,
     phone:            string | null,
     email:            string | null,
-    consentGiven:     boolean           // MUST be true before any escalation
+    fcmToken:         string | null,      // Phase 6: caregiver device token (optional hybrid)
+    linkedCaregiverUid: string | null,   // Firebase Auth uid of caregiver — for rules + queries
+    consentGiven:     boolean             // MUST be true before any escalation
   } | null,
   createdAt:          Timestamp
 }
@@ -267,9 +272,11 @@ Document ID format: `{uid}_{YYYY-MM-DD}`
 ```
 {
   eventId:             string,
-  uid:                 string,
+  uid:                 string,            // patient uid
   triggeredAt:         Timestamp,
-  reason:              'consecutive_missed' | 'low_adherence' | 'extended_inactivity',
+  reason:              'missed_dose' | 'consecutive_missed' | 'low_adherence' | 'extended_inactivity',
+  reminderId:          string | null,    // Phase 6: source reminder when reason is missed_dose
+  notifiedCaregiverUid: string | null,    // caregiver Auth uid — drives listener query + rules
   consecutiveMissed:   number | null,
   adherenceRate:       number | null,
   caregiverNotified:   boolean,
@@ -279,7 +286,9 @@ Document ID format: `{uid}_{YYYY-MM-DD}`
 }
 ```
 
-**Privacy rule:** Escalation messages to caregiver contain behavioral status ONLY (e.g., "medications were missed"). No medication names, dosages, or diagnoses.
+**Privacy rule:** Escalation payloads shown to caregivers contain behavioral status ONLY (e.g., "a scheduled dose was missed"). No medication names, dosages, or diagnoses.
+
+**Phase 6 relay:** Patient app creates a row when MISSED is detected and caregiver notification is enabled; caregiver app queries `escalationEvents` where `notifiedCaregiverUid == auth.uid` and shows a **local notification** (Firestore as signal bus).
 
 ---
 
@@ -357,6 +366,7 @@ users/{uid}/
 | `reminders` | `uid` ASC, `status` ASC, `plannedAt` ASC | Pending reminder dispatch |
 | `doseEvents` | `uid` ASC, `medId` ASC, `eventAt` DESC | Per-medication history |
 | `doseEvents` | `uid` ASC, `eventAt` ASC | Analytics window queries |
+| `escalationEvents` | `notifiedCaregiverUid` ASC, `triggeredAt` DESC | Caregiver inbox (Phase 6) |
 | `analyticsDaily` | `uid` ASC, `date` DESC | Dashboard time range |
 | `ocrJobs` | `uid` ASC, `status` ASC, `createdAt` DESC | Job status polling |
 

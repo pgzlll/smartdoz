@@ -46,9 +46,10 @@ SmartDoz uses **Clean Architecture** layered over an **event-driven** data flow.
 Module 1 ──writes──► medications/ · schedules/ · users/
          ◄──reads─── (consumed by Modules 2, 6, 7)
 
-Module 2 ──writes──► reminders/ · doseEvents/
+Module 2 ──writes──► reminders/ · doseEvents/ · escalationEvents/ (Phase 6 MISSED relay when enabled)
          ──reads───► schedules/ · medications/ · personalizationParams/
-         ──sends───► Local Notifications (primary); optional FCM registration if a remote sender exists
+         ──sends───► Local Notifications (patient); WorkManager missed-check (Phase 6)
+Caregiver app ──reads──► escalationEvents/ (listener) ──sends──► local notifications (behavioral)
 
 Module 3 ──reads───► medications/ · schedules/
          ──calls───► Groq / LLaMA API (3 trigger conditions only, cache-first)
@@ -152,6 +153,8 @@ lib/
 │       └── dose_event_model.dart
 │
 ├── services/
+│   ├── background/
+│   │   └── missed_reminder_task.dart           # Phase 6 — WorkManager callback → use cases
 │   ├── notification/
 │   │   ├── local_notification_service.dart   # flutter_local_notifications
 │   │   └── notification_scheduler.dart
@@ -225,15 +228,17 @@ functions/
           ┌───────────────┴───────────────────┐
           ▼                                       ▼
 ┌─────────────────────┐             ┌─────────────────────────────┐
-│ SPARK (free)        │             │ BLAZE (optional)             │
-│ MISSED + grace      │             │ SECONDARY PATH                │
-│ Client tasks /      │             │ Cloud Scheduler →           │
-│ resume + Firestore  │             │ dispatchReminders → FCM      │
+│ SPARK — Phase 6     │             │ BLAZE (optional)             │
+│ WorkManager one-off │             │ Cloud Scheduler →           │
+│ → MarkMissedUseCase │             │ dispatchReminders → FCM      │
+│ → escalationEvents  │             │                              │
+│ Caregiver: snapshot │             │                              │
+│ → local notification│             │                              │
 └─────────────────────┘             └─────────────────────────────┘
 ```
 
 **Scalability:** Local notifications avoid per-reminder server jobs.  
-On Spark there is **no** O(users) server dispatcher; sync and caregiver outreach use client-driven flows.
+**Phase 6 (Spark):** Firestore acts as the **signal channel** to the caregiver app—no FCM server key required for that path.
 
 ---
 

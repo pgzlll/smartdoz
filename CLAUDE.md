@@ -31,7 +31,7 @@ Computer Engineering Department.
 | Cloud Function sets MISSED after grace | **Client** grace policy + background tasks / resume + Firestore `reminders` updates |
 | `updateAnalytics` Cloud Function | **Domain use cases** aggregate from `doseEvents`; optional `analyticsDaily` **client** mirror (strict rules) |
 | `evaluatePersonalization` Cloud Function | **Client** suggestion engine → `personalizationParams` suggestion fields |
-| Cloud Function → caregiver FCM | **User-initiated** channels (share, SMS, mailto) with behavioral text; silent server push needs a separate sender |
+| Cloud Function → caregiver FCM | **Phase 6:** Firestore `escalationEvents` relay → caregiver app **snapshot listener** → **local notification** (no server FCM key); optional SMS/mailto remains supplementary |
 
 **Collections and repository boundaries stay the same; writers and schedulers differ on Spark.**
 
@@ -47,7 +47,7 @@ Computer Engineering Department.
 | `feature/reminders` | Phase 3 — RRULE + local notifications |
 | `feature/ocr` | Phase 4 — OCR pipeline + confirmation UI |
 | `feature/ai-interaction` | Phase 5 — Drug summarization + interaction + conflict detection |
-| `feature/notifications` | Phase 6 — Notifications on Spark (local-first; no CF/Scheduler) |
+| `feature/notifications` | Phase 6 — Caregiver awareness + MISSED pipeline (WorkManager, Firestore relay) |
 | `feature/analytics` | Phase 7 — Analytics dashboard (client aggregation; optional daily mirror) |
 | `feature/voice` | Phase 8 — TTS + STT + intent matching (on-device; no CF) |
 | `feature/smart-features` | Phase 9 — Personalization + escalation (client suggestions; consent-gated) |
@@ -120,8 +120,10 @@ SmartDoz is an information tool, not a medical device.
 ### Rule 7 — Caregiver Notification Consent Gate
 Caregiver notifications are sent ONLY when:
 1. `users/{uid}.caregiverContact.consentGiven == true`
-2. `personalizationParams/{uid}.escalationSettings.enabled == true`
-3. A valid caregiver contact exists in the user profile
+2. `personalizationParams/{uid}.escalationSettings.enabled == true` *(Phase 6 may mirror critical toggles into `users.notificationPrefs.notifyCaregiverOnMissed`; prefs must remain consistent with consent.)*
+3. A valid caregiver contact exists in the user profile (including linkage needed for Firestore rules—see `firebase_schema.md`)
+
+**Spark / Phase 6 path:** The patient device writes **`escalationEvents/`** when MISSED is detected and escalation is allowed. The caregiver app listens with a **Firestore real-time query** and shows a **local notification**—no FCM server key required. Optional `caregiverContact.fcmToken` on the patient profile is for future hybrid delivery only.
 
 Caregiver messages contain BEHAVIORAL STATUS ONLY — no medication names,
 dosages, diagnoses, or treatment data. Example permitted content:
@@ -164,7 +166,7 @@ client-side only. Rules:
 | `ocrResults` | Auto-ID | Parsed OCR fields (awaiting user confirmation) |
 | `analyticsDaily` | `{uid}_{YYYY-MM-DD}` | Pre-computed daily adherence metrics |
 | `personalizationParams` | `{uid}` | Behavioral suggestions (not auto-applied) |
-| `escalationEvents` | Auto-ID | Caregiver escalation audit log |
+| `escalationEvents` | Auto-ID | MISSED/caregiver relay (Phase 6) + pattern escalations (Phase 9) |
 | `fcm_tokens` | `{uid}` | FCM push token registry |
 
 ---
@@ -178,8 +180,13 @@ Module 1 (Auth + Medication CRUD)
 
 Module 2 (Reminders + Calendar)
   WRITES: reminders/, doseEvents/
+          escalationEvents/ when Phase 6 MISSED + caregiver relay fires (behavioral payload)
   READS:  schedules/, medications/, personalizationParams/
-  SENDS:  Local Notifications (primary); optional FCM token registration — remote push only if a sender exists (Blaze/CF or external)
+  SENDS:  Local Notifications (patient); registers WorkManager missed-check tasks (Phase 6)
+
+Caregiver role (same Flutter app, caregiver session):
+  READS:  escalationEvents/ (filtered by linked caregiver uid — see security rules)
+  SENDS:  Local Notifications (caregiver-facing behavioral alerts)
 
 Module 3 (Drug Interaction Detection)
   WRITES: — (results displayed in UI only; optionally cached)
@@ -200,7 +207,7 @@ Module 6 (Analytics)
   READS:  reminders/
 
 Module 7 (AI + Smart Features)
-  WRITES: personalizationParams/, escalationEvents/ (Spark: client-authored suggestions + audit)
+  WRITES: personalizationParams/, escalationEvents/ for Phase 9 pattern-based escalations only (not duplicate MISSED pipeline)
   READS:  doseEvents/, analyticsDaily/
   NOTE:   Suggestions only; Module 2 reads confirmed parameters only
 ```
@@ -448,7 +455,7 @@ or personalization logic — is subject to these non-negotiable policies:
 | 3 — RRULE + Reminders | `feature/reminders` | ⬜ Not started |
 | 4 — OCR Pipeline | `feature/ocr` | ⬜ Not started |
 | 5 — AI Drug Summarization + Interaction + Conflict Detection | `feature/ai-interaction` | ⬜ Not started |
-| 6 — Notifications (Spark / local-first) | `feature/notifications` | ⬜ Not started |
+| 6 — Caregiver + MISSED pipeline (Firestore relay) | `feature/notifications` | ⬜ Not started |
 | 7 — Analytics (client aggregation) | `feature/analytics` | ⬜ Not started |
 | 8 — Voice Assistant | `feature/voice` | ⬜ Not started |
-| 9 — Personalization (client suggestions) | `feature/smart-features` | ⬜ Not started |
+| 9 — Personalization (client suggestions; escalation reuse Phase 6) | `feature/smart-features` | ⬜ Not started |
