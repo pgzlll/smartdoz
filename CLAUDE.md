@@ -13,11 +13,27 @@ Computer Engineering Department.
 | Dimension | Value |
 |-----------|-------|
 | Platform | Flutter (Dart) — iOS & Android |
-| Backend | Firebase (Firestore, Auth, Cloud Functions, FCM) |
+| Backend | Firebase (Firestore, Auth, FCM) — Cloud Functions **optional** (Blaze); Phases 6–9 target **Spark / client-orchestrated** mode |
 | ML/AI | Google ML Kit (on-device OCR) · Groq API / LLaMA 3.3-70B (drug interaction & summarization) |
 | Architecture | Clean Architecture + Event-Driven (client-side scheduling) |
 | Team | 2–3 developers |
 | Current branch | `feature/login` |
+
+---
+
+## Firebase Spark — Phases 6–9 (No Blaze / No Cloud Functions)
+
+**Target:** Ship Phases 6–9 on the **free Firebase Spark** plan. Clean Architecture is unchanged; only **where** derived logic runs changes.
+
+| Legacy (Blaze assumption) | Spark alternative |
+|----------------------------|-------------------|
+| Cloud Scheduler → `dispatchReminders` → FCM | **Local notifications** as primary; no server dispatcher |
+| Cloud Function sets MISSED after grace | **Client** grace policy + background tasks / resume + Firestore `reminders` updates |
+| `updateAnalytics` Cloud Function | **Domain use cases** aggregate from `doseEvents`; optional `analyticsDaily` **client** mirror (strict rules) |
+| `evaluatePersonalization` Cloud Function | **Client** suggestion engine → `personalizationParams` suggestion fields |
+| Cloud Function → caregiver FCM | **User-initiated** channels (share, SMS, mailto) with behavioral text; silent server push needs a separate sender |
+
+**Collections and repository boundaries stay the same; writers and schedulers differ on Spark.**
 
 ---
 
@@ -31,10 +47,10 @@ Computer Engineering Department.
 | `feature/reminders` | Phase 3 — RRULE + local notifications |
 | `feature/ocr` | Phase 4 — OCR pipeline + confirmation UI |
 | `feature/ai-interaction` | Phase 5 — Drug summarization + interaction + conflict detection |
-| `feature/notifications` | Phase 6 — FCM + hybrid notification architecture |
-| `feature/analytics` | Phase 7 — FSM logging + analytics dashboard |
-| `feature/voice` | Phase 8 — TTS + STT + intent matching |
-| `feature/smart-features` | Phase 9 — Personalization + caregiver escalation |
+| `feature/notifications` | Phase 6 — Notifications on Spark (local-first; no CF/Scheduler) |
+| `feature/analytics` | Phase 7 — Analytics dashboard (client aggregation; optional daily mirror) |
+| `feature/voice` | Phase 8 — TTS + STT + intent matching (on-device; no CF) |
+| `feature/smart-features` | Phase 9 — Personalization + escalation (client suggestions; consent-gated) |
 
 **Rules:**
 - Never commit implementation code directly to `main`
@@ -69,7 +85,7 @@ AI is NEVER called automatically on every OCR result, every reminder event,
 or any background process.
 
 ### Rule 3 — Firestore Trigger Chain Depth Limit
-Maximum 2 hops in any Cloud Function trigger chain.
+Maximum **2 hops** in any Cloud Function trigger chain **when Cloud Functions are deployed**.
 ```
 ALLOWED:   medications onCreate → onScheduleUpsert (Hop 1)
 ALLOWED:   doseEvents onCreate → updateAnalytics (Hop 1)
@@ -79,17 +95,19 @@ FORBIDDEN: evaluatePersonalization output triggers another Cloud Function
 No cascading function loops. If a chain would exceed 2 hops, redesign using
 a pull/queue pattern instead.
 
+**Spark-only deployment:** No Cloud Functions — this rule does not apply; keep client-side side effects single-purpose and reviewable (equivalent “no hidden chains” discipline).
+
 ### Rule 4 — Reminder Scheduling: Rolling-Window Batch Only
-Reminders are generated in rolling batches (e.g., next 7 days) triggered by
-`onScheduleUpsert`. There are NO individual Cloud Scheduler jobs per reminder.
-The Cloud Scheduler runs `dispatchReminders` on a single polling interval (1–5 min)
-to handle the entire user base — O(users), not O(reminders).
+Reminders are generated in rolling batches (e.g., next 7 days). There are NO per-dose server cron jobs.
+
+- **With Blaze:** Batch creation may be triggered by `onScheduleUpsert`; optional Cloud Scheduler runs `dispatchReminders` at O(users) polling interval.
+- **Spark:** The same rolling-window batch is triggered by **client events** (medication saved, periodic reschedule tick, app resume).
 
 ### Rule 5 — Module 7 Suggestions Require User Confirmation
 `personalizationParams` documents contain SUGGESTIONS, not applied changes.
 No reminder time, frequency, or behavior is altered without explicit user confirmation
-in the UI. Module 2 reads only confirmed/applied parameters, never raw suggestions
-from the Cloud Function.
+in the UI. Module 2 reads only confirmed/applied parameters, never unconfirmed suggestion fields
+(whether produced by Cloud Functions or a client-side engine).
 
 ### Rule 6 — No Clinical Language
 SmartDoz is an information tool, not a medical device.
@@ -115,11 +133,12 @@ Firestore security rules explicitly deny `update` and `delete` on this collectio
 State corrections are made by creating new events, not mutating existing ones.
 `clientRequestId` (UUID) prevents duplicate writes.
 
-### Rule 9 — Analytics Always Server-Side
-All adherence metrics, snooze statistics, and behavioral aggregations are computed
-exclusively by Cloud Functions and stored in `analyticsDaily/{uid_date}`.
-The Flutter client READS pre-computed values only.
-No heavy computation occurs on the device.
+### Rule 9 — Analytics Computation and Storage
+**Blaze + Cloud Functions path:** Aggregations may be computed exclusively by Cloud Functions and stored in `analyticsDaily/{uid_date}`; the client reads those documents.
+
+**Spark path (no Cloud Functions):** Adherence metrics, snooze statistics, and behavioral aggregations are computed in **domain use cases** from read-only `doseEvents/` (and optionally `reminders/`). Results may be shown directly via repositories and/or **mirrored** to `analyticsDaily/{uid_date}` **only by the authenticated user’s client**, under strict Firestore rules (owner-only, idempotent merge).
+
+Heavy aggregation must run off the UI thread (isolates / async), not on the main isolate.
 
 ### Rule 10 — Stock Decrement is Client-Side and Non-Blocking
 `stock.current` is decremented by `stock.perDose` on each TAKEN (ACKED) dose event,
@@ -160,7 +179,7 @@ Module 1 (Auth + Medication CRUD)
 Module 2 (Reminders + Calendar)
   WRITES: reminders/, doseEvents/
   READS:  schedules/, medications/, personalizationParams/
-  SENDS:  Local Notifications, FCM (via Module 6 infrastructure)
+  SENDS:  Local Notifications (primary); optional FCM token registration — remote push only if a sender exists (Blaze/CF or external)
 
 Module 3 (Drug Interaction Detection)
   WRITES: — (results displayed in UI only; optionally cached)
@@ -177,13 +196,13 @@ Module 5 (Voice Assistant)
   READS:  reminders/, medications/
 
 Module 6 (Analytics)
-  WRITES: doseEvents/ (append-only), analyticsDaily/
+  WRITES: doseEvents/ (append-only), analyticsDaily/ (Spark: client merge per Rule 9)
   READS:  reminders/
 
 Module 7 (AI + Smart Features)
-  WRITES: personalizationParams/, escalationEvents/
+  WRITES: personalizationParams/, escalationEvents/ (Spark: client-authored suggestions + audit)
   READS:  doseEvents/, analyticsDaily/
-  NOTE:   All writes are suggestions; Module 2 reads confirmed parameters only
+  NOTE:   Suggestions only; Module 2 reads confirmed parameters only
 ```
 
 ---
@@ -192,7 +211,7 @@ Module 7 (AI + Smart Features)
 
 ```
                       ┌─────────┐
-                      │ PENDING │  ◄── Created by onScheduleUpsert
+                      │ PENDING │  ◄── Rolling batch (CF if Blaze; client if Spark)
                       └────┬────┘
                            │ notification sent (local or FCM)
                            ▼
@@ -212,7 +231,7 @@ Module 7 (AI + Smart Features)
 
 Notes:
   SNOOZED: old notification cancelled; new one scheduled at snoozedUntil
-  MISSED:  written by Cloud Function after grace period; triggers analytics
+  MISSED:  after grace period — Cloud Function if Blaze; **Spark:** client-side transition + analytics inputs per Rule 9
   ACKED:   terminal state (dose confirmed taken)
   MISSED:  terminal state (no further notifications for this instance)
 ```
@@ -240,7 +259,7 @@ Notes:
        │
        ├──── user action: snoozed ──► doseEvent { action: 'snoozed' } → SNOOZED (new reminder)
        │
-       └──── no action (grace)   ──► reminder.status = MISSED (Cloud Function)
+       └──── no action (grace)   ──► reminder.status = MISSED (client policy if Spark; CF if Blaze)
                                      no doseEvent written for MISSED state
 
   Each doseEvent is a new document. Existing documents are never modified.
@@ -275,8 +294,8 @@ Step 11: onScheduleUpsert trigger → rolling-window reminder batch generated
 ## Groq API — Permitted Call Conditions
 
 > **Model:** `llama-3.3-70b-versatile` via Groq API (free tier, no billing required)  
-> **Key injection:** `--dart-define=GEMINI_API_KEY=gsk_...` (env variable adı geriye dönük uyumluluk için korundu)  
-> **Why Groq:** Google Gemini free tier Türkiye'de 2026 itibarıyla billing zorunlu kıldı; Groq günde 14.400 istek ücretsiz sağlıyor.
+> **Key injection:** `--dart-define=GEMINI_API_KEY=gsk_...` (name kept for backward compatibility)  
+> **Why Groq:** Groq’s free tier fits student/research budgets; move keys server-side when/if you adopt Blaze + Functions.
 
 Groq API calls are permitted ONLY in these three situations:
 
@@ -302,7 +321,7 @@ Condition 3: EXPLICIT USER QUERY
 - Output MUST NOT be binary (no "safe" / "dangerous" verdict)
 - Output MUST include "consult your doctor" redirect
 - Prompt/response MUST be token-bounded and JSON-structured for cost control
-- API key MUST NOT be in Flutter client code (Cloud Function only)
+- Prefer **no secrets in release builds**; production should use server-side keys (Cloud Functions or another backend). Spark prototypes may use `--dart-define` with team awareness.
 
 ---
 
@@ -429,7 +448,7 @@ or personalization logic — is subject to these non-negotiable policies:
 | 3 — RRULE + Reminders | `feature/reminders` | ⬜ Not started |
 | 4 — OCR Pipeline | `feature/ocr` | ⬜ Not started |
 | 5 — AI Drug Summarization + Interaction + Conflict Detection | `feature/ai-interaction` | ⬜ Not started |
-| 6 — FCM + Notifications | `feature/notifications` | ⬜ Not started |
-| 7 — Analytics | `feature/analytics` | ⬜ Not started |
+| 6 — Notifications (Spark / local-first) | `feature/notifications` | ⬜ Not started |
+| 7 — Analytics (client aggregation) | `feature/analytics` | ⬜ Not started |
 | 8 — Voice Assistant | `feature/voice` | ⬜ Not started |
-| 9 — Personalization | `feature/smart-features` | ⬜ Not started |
+| 9 — Personalization (client suggestions) | `feature/smart-features` | ⬜ Not started |

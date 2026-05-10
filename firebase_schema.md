@@ -1,5 +1,9 @@
 # SmartDoz — Firebase Schema
 
+## Deployment tier and writers
+
+The **same document shapes** support **Blaze + Cloud Functions** and **Spark (no Cloud Functions)**. If functions are not deployed, authorized **client** writes may replace server writers for derived documents (`analyticsDaily`, suggestion fields in `personalizationParams`, `escalationEvents`). Security rules must validate schema, owner id, and idempotency. The abbreviated rules below use `allow write: if false` as a placeholder—update `firestore.rules` for Spark as described in `plan.md` Phase 7 and Phase 9.
+
 ## Firestore Collections Overview
 
 | Collection | Purpose | Writer | Readers |
@@ -11,12 +15,12 @@
 | `doseEvents/{eventId}` | Immutable dose action log | Module 2 (client action) | Modules 6, 7 |
 | `ocrJobs/{jobId}` | **[DEPRECATED]** OCR job tracker — replaced by on-device ML Kit | ~~Cloud Function~~ | Unused |
 | `ocrResults/{resultId}` | Parsed OCR output (awaiting user confirmation) | **Client** (ML Kit on-device, OcrBloc) | Module 4 (client) |
-| `analyticsDaily/{uid_date}` | Pre-computed daily adherence metrics | Cloud Function (Module 6) | Modules 6, 7 |
-| `personalizationParams/{uid}` | AI-generated behavioral suggestions | Cloud Function (Module 7) | Module 2 |
-| `escalationEvents/{eventId}` | Caregiver escalation audit log | Cloud Function (Module 7) | Module 7 |
-| `fcm_tokens/{uid}` | FCM push token registry | Module 1 (client) | Cloud Function (Module 6) |
-| `interactions/{interactionId}` | Cached AI drug interaction checks | Cloud Function | Client |
-| `ai_summaries/{medId}` | Cached AI drug leaflet summaries | Cloud Function | Client |
+| `analyticsDaily/{uid_date}` | Pre-computed daily adherence metrics | Cloud Function **or** authenticated client (Spark; merge rules) | Modules 6, 7 |
+| `personalizationParams/{uid}` | Behavioral suggestions (not auto-applied) | Cloud Function **or** authenticated client (Spark; suggestions only) | Module 2 |
+| `escalationEvents/{eventId}` | Caregiver escalation audit log | Cloud Function **or** authenticated client (Spark) | Module 7 |
+| `fcm_tokens/{uid}` | FCM push token registry | Module 1 (client) | Client / optional future sender |
+| `interactions/{interactionId}` | Cached AI drug interaction checks | Client cache **or** Cloud Function | Client |
+| `ai_summaries/{medId}` | Cached AI drug leaflet summaries | Client cache **or** Cloud Function | Client |
 
 ---
 
@@ -224,7 +228,9 @@ Document ID format: `{uid}_{YYYY-MM-DD}`
 }
 ```
 
-**Computation rule:** Written exclusively by `updateAnalytics` Cloud Function. Client never writes to this collection.
+**Computation rule:**
+- **Blaze:** Prefer `updateAnalytics` Cloud Function as the sole writer.
+- **Spark:** Computed in the domain layer from `doseEvents`; optional mirror write by the **owner client** with idempotent merge rules (same document shape).
 
 ---
 
@@ -301,14 +307,14 @@ Document ID format: `{uid}_{YYYY-MM-DD}`
   interactionId: string,
   medIds:        string[],           // Array of medIds compared
   warningLevel:  'none' | 'low' | 'high',
-  provider:      'gemini_flash',     // Default provider for Phase 5
+  provider:      'groq_llama',         // Example; match app configuration
   aiMessage:     string,             // Contains disclaimer
   createdAt:     Timestamp,
   expiresAt:     Timestamp | null    // Optional TTL for cache refresh
 }
 ```
 
-**Caching rule:** Queried by client before calling Gemini Flash API to reduce costs.
+**Caching rule:** Queried by client before calling the AI API to reduce costs.
 
 ---
 
@@ -318,7 +324,7 @@ Document ID format: `{uid}_{YYYY-MM-DD}`
 {
   medId:         string,             // Document ID matches medication ID
   uid:           string,
-  provider:      'gemini_flash',     // Default provider for Phase 5
+  provider:      'groq_llama',         // Example; match app configuration
   summaryText:   string,             // AI generated summary of prospectus
   disclaimer:    string,             // Mandatory medical disclaimer
   createdAt:     Timestamp,
@@ -326,7 +332,7 @@ Document ID format: `{uid}_{YYYY-MM-DD}`
 }
 ```
 
-**Caching rule:** If document exists, UI displays this instead of triggering Gemini Flash again.
+**Caching rule:** If document exists, UI displays this instead of triggering the AI API again.
 
 ---
 
@@ -377,21 +383,28 @@ match /doseEvents/{eventId} {
 
 match /ocrResults/{resultId} {
   allow read: if request.auth.uid == resource.data.uid;
-  allow write: if false;            // Cloud Function only
+  // On-device OCR: owner client writes drafts — tighten in production rules.json
+  allow write: if false;
 }
 
 match /analyticsDaily/{docId} {
   allow read: if request.auth.uid == resource.data.uid;
-  allow write: if false;            // Cloud Function only
+  // Blaze: CF-only — allow write: if false;
+  // Spark: owner merge — validate schema, uid, idempotent fields
+  allow write: if false;
 }
 
 match /personalizationParams/{uid} {
   allow read: if request.auth.uid == uid;
-  allow write: if false;            // Cloud Function only
+  // Blaze: CF-only — allow write: if false;
+  // Spark: owner may update suggestion fields with validation
+  allow write: if false;
 }
 
 match /escalationEvents/{eventId} {
   allow read: if request.auth.uid == resource.data.uid;
-  allow write: if false;            // Cloud Function only
+  // Blaze: CF-only — allow write: if false;
+  // Spark: owner create for audit rows (append-only pattern)
+  allow write: if false;
 }
 ```

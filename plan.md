@@ -1,8 +1,8 @@
 # SmartDoz — Project Plan
 
 **University:** Ondokuz Mayıs University, Computer Engineering Department  
-**Stack:** Flutter (Dart) · Firebase (serverless) · Google ML Kit · Groq API (LLaMA 3.3-70B)  
-**Architecture:** Clean Architecture + Event-Driven Backend  
+**Stack:** Flutter (Dart) · Firebase (Spark-compatible; Cloud Functions optional) · Google ML Kit · Groq API (LLaMA 3.3-70B)  
+**Architecture:** Clean Architecture + client-orchestrated events (Phases 6–9 use no server schedulers)  
 **Team Size:** 2–3 developers  
 **Active Branch:** `feature/login`
 
@@ -134,75 +134,77 @@ SmartDoz is an intelligent medication management system designed to help patient
 
 ---
 
-### Phase 6 — FCM + Hybrid Notification Architecture (`feature/notifications`)
-**Goal:** Add cloud-side notification delivery for cross-device sync and escalation.
+### Phase 6 — Notifications on Firebase Spark (`feature/notifications`)
+**Goal:** Deliver reliable dose reminders **without Blaze or Cloud Functions**—local notifications are the primary channel; there is no server-side `dispatchReminders` or Cloud Scheduler.
+
+**Design (preserves Clean Architecture):** The same `reminders/` FSM and repository contracts apply. “Backend work” lives in **domain use cases** and **scheduler services** on the client, not in Cloud Functions.
 
 **Deliverables:**
-- FCM token lifecycle management (`fcm_tokens/{uid}`)
-- `dispatchReminders` Cloud Function (Cloud Scheduler, 1–5 min polling)
-- MISSED state marking via Cloud Function (grace period logic)
-- Escalation notification flow (caregiver FCM, consent-gated)
-- Notification preference settings screen
+- `flutter_local_notifications` + rolling-window scheduling (continues Phase 3 core)
+- **MISSED transition without Cloud Functions:** client-side grace handling—app launch, notification action callbacks, and platform background tasks (e.g. WorkManager / AlarmManager; iOS within allowed APIs) update `reminders/` in Firestore
+- Optional `fcm_tokens/{uid}` registration for a future sender; **default Spark path has no server FCM dispatcher**—do not rely on silent server-initiated push
+- Notification preferences UI aligned with `users.notificationPrefs`
 
 **Acceptance criteria:**
-- Notifications delivered when app is backgrounded/killed
-- MISSED events written after grace period with no user interaction
-- Caregiver notification only sent with explicit consent configured
+- Dose reminders fire via **locally OS-scheduled** notifications when the app is backgrounded or killed, within platform limits
+- MISSED is applied using client policy when the grace period elapses (no server cron)
+- No dependency on Cloud Scheduler or scheduled Cloud Functions
 
 ---
 
-### Phase 7 — Analytics (FSM Logging) + Dashboard (`feature/analytics`)
-**Goal:** Provide meaningful adherence insights computed server-side.
+### Phase 7 — Analytics + Dashboard (client aggregation, Spark) (`feature/analytics`)
+**Goal:** Adherence insights **without** an `updateAnalytics` Cloud Function.
+
+**Design:** Aggregations are implemented in the **domain layer** (pure Dart) from `doseEvents` (and `reminders` if needed). The dashboard reads through repository interfaces. Optional: mirror results to `analyticsDaily/{uid_date}` from the **authenticated client** with strict, idempotent Firestore security rules. Optional local cache (Hive) for fast UI.
 
 **Deliverables:**
-- `doseEvents/{eventId}` append-only collection (immutable after write)
-- `updateAnalytics` Cloud Function triggered on `doseEvents` onCreate
-- `analyticsDaily/{uid_date}` aggregation documents
-- Client-side adherence dashboard (reads pre-computed metrics)
-- Metrics: adherence rate, failed reminder ratio, snooze behavior
+- `doseEvents` remains append-only and immutable
+- Use cases (e.g. `GetAdherenceMetricsUseCase`, daily rollups) compute metrics for a date range
+- Adherence dashboard screen; unit tests that metrics match recomputation from raw events
+- Metrics: adherence rate, missed/skipped/snooze behavior
 
 **Acceptance criteria:**
-- doseEvents never mutated after creation
-- Analytics computed by Cloud Function, not on device
-- Dashboard shows accurate adherence rate per medication
+- `doseEvents` are never updated or deleted after create
+- Metrics are reproducible from source events (no mandatory server function)
+- No Blaze requirement
 
 ---
 
 ### Phase 8 — Voice Assistant (TTS + STT + Intent Matching) (`feature/voice`)
-**Goal:** Accessible interaction layer for elderly and visually impaired users.
+**Goal:** Accessible voice layer for elderly and visually impaired users. **No Cloud Functions required** (on-device / OS APIs).
 
 **Deliverables:**
-- TTS engine integration (medication name, dose, time templates)
-- STT integration with confidence threshold
-- Intent classification: 4 defined intents + UNKNOWN fallback
-- Voice confirmation loop for critical actions
+- TTS (e.g. `flutter_tts`) for medication name, dose, and time templates
+- STT (e.g. `speech_to_text`) with a confidence threshold
+- Intent classification: four defined intents + UNKNOWN fallback
+- Voice confirmation for critical actions (taken / skip)
 - User preferences: speech rate, language
-- Voice UI screen
+- Voice assistant screen
 
 **Acceptance criteria:**
-- All 4 defined voice commands recognized above confidence threshold
-- Unrecognized commands fall back to UI without side effects
-- Critical actions (taken/skip) require voice confirmation before execution
-- TTS reads reminder content on Module 2 events
+- All four voice commands meet recognition threshold; UNKNOWN paths have no side effects
+- Critical actions require explicit voice confirmation
+- TTS can read reminder content driven by Module 2 events
+- No additional cost tier for serverless functions
 
 ---
 
-### Phase 9 — Personalization + Escalation (`feature/smart-features`)
-**Goal:** Adaptive reminders and caregiver escalation based on behavioral patterns.
+### Phase 9 — Personalization + Escalation (client-suggested, Spark) (`feature/smart-features`)
+**Goal:** Behavioral suggestions and caregiver awareness **without** `evaluatePersonalization` or `sendEscalationNotification` Cloud Functions.
+
+**Design:** Suggestion generation runs on the client from `doseEvents` and optional `analyticsDaily` mirror. `personalizationParams/{uid}` holds **suggestions only** until the user confirms in the UI. On escalation threshold, the client appends `escalationEvents` and surfaces **user-initiated** outreach (share sheet, `sms:` / `mailto:` templates) with **behavioral-only** text (see CLAUDE.md Rule 7). Silent server push to a caregiver requires a sender not available on Spark alone.
 
 **Deliverables:**
-- Rule-based pattern detection (systematic snooze, missed rate, late acknowledgment)
-- Suggestion engine with bounded time-shift recommendations
-- `personalizationParams/{uid}` Firestore document
-- `evaluatePersonalization` Cloud Function
-- Caregiver escalation flow with `escalationEvents/{eventId}` logging
-- All suggestions require explicit user confirmation before application
+- Rule-based pattern detection (snooze patterns, miss rate, late acknowledgment)
+- Bounded time-shift and secondary-reminder **suggestions** (UI confirmation required)
+- `personalizationParams/{uid}` and `escalationEvents` audit trail
+- No automatic application of personalization without explicit user action
 
 **Acceptance criteria:**
-- No personalization change applied without user confirmation
-- Escalation requires consent + configured caregiver contact
-- Caregiver messages contain behavioral status only (no medical data)
-- Smart rescheduling output uses hedged language + "consult your doctor"
+- No personalization is applied without user confirmation
+- Escalation requires consent and a configured caregiver contact
+- Caregiver-facing content is behavioral only; no clinical identifiers
+- Hedged language in any user-facing copy; no Blaze/CF requirement
 
 ---
 
@@ -212,8 +214,9 @@ SmartDoz is an intelligent medication management system designed to help patient
 |------|-----------|--------|-----------|
 | Groq API rate limit (14.400 req/day free tier) | Low | Low | Strict trigger gates; cache-first reads; bounded output tokens |
 | OCR accuracy on Turkish labels | High | High | Fuzzy validation + mandatory user review |
-| Background notification delivery inconsistency (iOS) | Medium | High | Local notifications as primary; FCM as fallback |
-| Firestore trigger chain cascade | Low | High | Hard rule: max 2-hop chains |
+| Background notification delivery inconsistency (iOS) | Medium | High | Local notifications as primary; optional FCM only if a sender exists |
+| Spark: no server MISSED/caregiver push | Medium | Medium | Client grace + user-triggered caregiver channels; document platform limits |
+| Firestore trigger chain cascade (if using Cloud Functions) | Low | High | Max 2-hop chains; N/A on pure Spark |
 | Caregiver privacy breach | Low | Critical | Consent gate + behavioral-only content |
 | RRULE edge cases (DST, leap year) | Medium | Medium | RFC 5545 library + unit tests |
 
@@ -223,8 +226,8 @@ SmartDoz is an intelligent medication management system designed to help patient
 
 - [ ] Unit tests for domain/use case layer
 - [ ] Widget tests for presentation screens
-- [ ] Firestore security rules updated
-- [ ] Cloud Function deployed to staging
+- [ ] Firestore security rules updated (including Spark client writes for derived docs where applicable)
+- [ ] **If using Blaze:** Cloud Functions deployed to staging *(not required for Phases 6–9 on Spark)*
 - [ ] CLAUDE.md module dependency map updated
 - [ ] PR reviewed by at least one team member
 - [ ] No direct imports from `data/` layer in `presentation/`

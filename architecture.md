@@ -2,11 +2,13 @@
 
 ## Architectural Style
 
-SmartDoz uses **Clean Architecture** layered over an **Event-Driven Backend** pattern.
+SmartDoz uses **Clean Architecture** layered over an **event-driven** data flow.
 
 - **Client (Flutter):** Presentation → Domain → Data (strict unidirectional dependency)
-- **Backend (Firebase):** Firestore document mutations trigger Cloud Functions; functions are the sole writers of derived/aggregated data
-- **Integration layer:** Services (Notification, OCR, Voice, FCM) sit outside the Clean Architecture layer boundary and are injected via dependency injection
+- **Backend (Firebase):** Firestore holds authoritative documents. Two tiers are supported:
+  - **Blaze + Cloud Functions:** triggers compute derived data (`analyticsDaily`, optional dispatch).
+  - **Spark (free tier, no Cloud Functions):** derived metrics, MISSED transitions, and personalization **suggestions** are computed in **domain use cases** and written by the authenticated client where rules permit—the same collections and repositories; different writers.
+- **Integration layer:** Services (Notification, OCR, Voice, FCM) sit outside the Clean Architecture boundary and are injected via dependency injection
 
 ---
 
@@ -46,10 +48,10 @@ Module 1 ──writes──► medications/ · schedules/ · users/
 
 Module 2 ──writes──► reminders/ · doseEvents/
          ──reads───► schedules/ · medications/ · personalizationParams/
-         ──sends───► Local Notifications · FCM (via Module 6)
+         ──sends───► Local Notifications (primary); optional FCM registration if a remote sender exists
 
 Module 3 ──reads───► medications/ · schedules/
-         ──calls───► Gemini Flash API (3 trigger conditions only, cache-first)
+         ──calls───► Groq / LLaMA API (3 trigger conditions only, cache-first)
          ──writes──► interactions/ · ai_summaries/
 
 Module 4 ──writes──► ocrJobs/ · ocrResults/ · (medications/ after confirmation)
@@ -58,11 +60,11 @@ Module 4 ──writes──► ocrJobs/ · ocrResults/ · (medications/ after co
 Module 5 ──reads───► reminders/ · medications/
          ──writes──► doseEvents/ (via Module 2 use cases)
 
-Module 6 ──writes──► doseEvents/ · analyticsDaily/
+Module 6 ──writes──► doseEvents/ · analyticsDaily/ (Spark: analyticsDaily via client merge rules)
          ──reads───► reminders/
 
 Module 7 ──reads───► doseEvents/ · analyticsDaily/
-         ──writes──► personalizationParams/ · escalationEvents/
+         ──writes──► personalizationParams/ · escalationEvents/ (Spark: client suggestions + audit)
          ──reads───► personalizationParams/ (Module 2 reads)
 ```
 
@@ -174,7 +176,9 @@ lib/
 
 ---
 
-## Backend Cloud Functions
+## Backend Cloud Functions (optional — requires Blaze)
+
+> **Phases 6–9 on Spark:** Deploy **no** Cloud Functions. Implement the behaviors in `plan.md` (Phases 6–9) and `CLAUDE.md` (Spark notes) using client-orchestrated use cases and services.
 
 ```
 functions/
@@ -193,7 +197,7 @@ functions/
 └── package.json
 ```
 
-### Cloud Function Trigger Map
+### Cloud Function Trigger Map (only when Blaze + Functions are enabled)
 
 | Function | Trigger | Max Hop |
 |----------|---------|---------|
@@ -212,24 +216,24 @@ functions/
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                   PRIMARY PATH                          │
+│            PRIMARY PATH (all deployment tiers)           │
 │  RRULE generation → flutter_local_notifications         │
 │  OS-scheduled, offline-capable, pre-calculated batch    │
 │  Handles: PENDING → NOTIFIED → SNOOZED / ACKED          │
 └─────────────────────────────────────────────────────────┘
                           │
-                          │ fallback / sync
-                          ▼
-┌─────────────────────────────────────────────────────────┐
-│                  SECONDARY PATH                          │
-│  Cloud Scheduler (1–5 min) → dispatchReminders          │
-│  → FCM push                                             │
-│  Handles: cross-device sync, MISSED marking, escalation │
-└─────────────────────────────────────────────────────────┘
+          ┌───────────────┴───────────────────┐
+          ▼                                       ▼
+┌─────────────────────┐             ┌─────────────────────────────┐
+│ SPARK (free)        │             │ BLAZE (optional)             │
+│ MISSED + grace      │             │ SECONDARY PATH                │
+│ Client tasks /      │             │ Cloud Scheduler →           │
+│ resume + Firestore  │             │ dispatchReminders → FCM      │
+└─────────────────────┘             └─────────────────────────────┘
 ```
 
-**Scalability:** Local notifications eliminate per-reminder server jobs.  
-Cloud layer handles only sync and escalation — O(users) not O(reminders).
+**Scalability:** Local notifications avoid per-reminder server jobs.  
+On Spark there is **no** O(users) server dispatcher; sync and caregiver outreach use client-driven flows.
 
 ---
 
@@ -269,7 +273,7 @@ Cloud layer handles only sync and escalation — O(users) not O(reminders).
 | Medication list | `BLoC` / `Cubit` |
 | Reminder calendar | `BLoC` with Firestore stream |
 | OCR job status | `StreamBuilder` on Firestore real-time |
-| Analytics | `FutureProvider` (pre-computed, read-only) |
+| Analytics | `FutureProvider` / repository stream (pre-computed **or** client-aggregated from `doseEvents`) |
 | Voice assistant | `ChangeNotifier` |
 
 ---
@@ -305,11 +309,12 @@ Use cases registered as `Factory`.
 
 ## Security Architecture
 
-- **Firestore Security Rules:** All reads/writes gated on `request.auth.uid == resource.data.uid`
-- **Cloud Functions:** Admin SDK used; bypasses client rules
+- **Firestore Security Rules:** Owner-scoped access; derived collections may allow **authenticated client writes** on Spark with validation (see `firebase_schema.md`).
+- **Cloud Functions (when deployed):** Admin SDK bypasses client rules.
+- **Spark tier:** `analyticsDaily`, suggestion fields in `personalizationParams`, and `escalationEvents` may permit owner writes with schema checks—secrets should still stay off-device in production where possible.
 - **OCR images:** Cloud Storage rules require authenticated user + path matches UID
-- **Caregiver notifications:** Sent only when `escalationSettings.enabled == true` in `personalizationParams/{uid}`
-- **No API keys in Flutter client:** Gemini Flash calls made exclusively from Cloud Functions
+- **Caregiver outreach:** Consent and `escalationSettings.enabled`; behavioral-only content
+- **API keys:** Prefer server-side calls when Blaze/Functions exist; Spark prototypes may use `--dart-define` with team risk acceptance.
 - **doseEvents:** Firestore rules deny update/delete on this collection; insert-only
 
 ---

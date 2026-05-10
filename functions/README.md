@@ -1,21 +1,23 @@
-# SmartDoz Cloud Functions — Phase 5 (Beklemede)
+# SmartDoz Cloud Functions — Optional (Blaze)
 
-Bu klasör Blaze planı gerektirir. Şu an aktif değil.
+This directory requires the **Firebase Blaze** plan to deploy. The project **Phases 6–9** are specified for **Firebase Spark** (no Cloud Functions)—see `plan.md`, `architecture.md`, and `CLAUDE.md`.
 
-## Mevcut Mimari (Spark Plan)
-Gemini Flash API, Flutter client üzerinden `google_generative_ai` paketi ile
-doğrudan çağrılıyor. API anahtarı `--dart-define=GEMINI_API_KEY=...` ile
-build-time sabit olarak verilir.
+## Spark mode (free tier)
 
-## Blaze'e Geçince Aktif Etmek İçin
-1. `firebase upgrade` ile Blaze'e geç
+- Reminders: **`flutter_local_notifications`** + client rolling batch; MISSED via client grace logic and Firestore updates.
+- Analytics: **domain use cases** aggregate `doseEvents`; optional `analyticsDaily` mirroring with strict rules.
+- Personalization / escalation: **client** suggestion engine and audit logs; caregiver outreach via **user-initiated** channels unless you add a remote sender later.
+
+## When Blaze is enabled
+
+1. Upgrade the Firebase project to Blaze.
 2. `cd functions && npm install`
-3. `firebase functions:config:set gemini.api_key="AIzaSy..."`
+3. Configure secrets (e.g. API keys) via Firebase Functions config or Secret Manager—not in client binaries.
 4. `npm run deploy`
-5. Flutter'da `GeminiAiDatasource` → `CloudFunctionAiDatasource` olarak değiştir
-6. `pubspec.yaml`'a `cloud_functions: ^5.x` ekle
+5. Point Flutter datasources at callable functions or HTTP endpoints as designed.
 
-## Avantajlar (Blaze)
-- API anahtarı sunucu tarafında → APK'dan çıkarılamaz
-- Rate limiting Firestore tabanlı
-- App Check ile sahte istemci koruması
+## Benefits of Blaze + Functions
+
+- API keys off the mobile binary
+- Rate limiting and App Check integration
+- Scheduled reminder dispatch and server-initiated FCM to caregivers when implemented
