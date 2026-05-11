@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/ocr_result.dart';
 import '../widgets/body_below_glass_app_bar.dart';
 import '../widgets/gradient_filled_button.dart';
+import '../widgets/lottie_loading.dart';
 import '../widgets/smart_doz_app_bar.dart';
 import 'bloc/ocr_bloc.dart';
 
@@ -151,13 +152,13 @@ class _OcrReviewScreenState extends State<OcrReviewScreen> {
         if (state is OcrLoading) {
           return Scaffold(
             extendBodyBehindAppBar: true,
-            appBar: SmartDozAppBar(title: const Text('Tarama Sonucu')),
+            appBar: const SmartDozAppBar(title: Text('Tarama Sonucu')),
             body: BodyBelowGlassAppBar(
               child: Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const CircularProgressIndicator(),
+                    const LottieLoading(size: 120),
                     const SizedBox(height: 20),
                     Text(state.message),
                   ],
@@ -176,7 +177,7 @@ class _OcrReviewScreenState extends State<OcrReviewScreen> {
         // ── Diğer durumlar (initial, error, vs.) ──────────────────────────────
         return Scaffold(
           extendBodyBehindAppBar: true,
-          appBar: SmartDozAppBar(title: const Text('Tarama Sonucu')),
+          appBar: const SmartDozAppBar(title: Text('Tarama Sonucu')),
           body: BodyBelowGlassAppBar(
             child: Center(
               child: state is OcrError
@@ -190,7 +191,7 @@ class _OcrReviewScreenState extends State<OcrReviewScreen> {
                         Text(state.message, textAlign: TextAlign.center),
                       ],
                     )
-                  : const CircularProgressIndicator(),
+                  : const LottieLoading(message: 'Tarama hazırlanıyor...'),
             ),
           ),
         );
@@ -231,7 +232,7 @@ class _OcrReviewScreenState extends State<OcrReviewScreen> {
                     color: Theme.of(context)
                         .colorScheme
                         .primaryContainer
-                        .withOpacity(0.4),
+                            .withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                         color: Theme.of(context).colorScheme.primary, width: 1),
@@ -254,7 +255,7 @@ class _OcrReviewScreenState extends State<OcrReviewScreen> {
                 const SizedBox(height: 24),
 
                 // ── Temel Alanlar ──────────────────────────────────────────────
-                _SectionHeader('İlaç Bilgileri'),
+                const _SectionHeader('İlaç Bilgileri'),
                 const SizedBox(height: 12),
                 _EditableField(
                   controller: _nameCtrl,
@@ -285,7 +286,7 @@ class _OcrReviewScreenState extends State<OcrReviewScreen> {
                 const SizedBox(height: 24),
 
                 // ── Kullanım Saatleri ──────────────────────────────────────────
-                _SectionHeader('Kullanım Saatleri'),
+                const _SectionHeader('Kullanım Saatleri'),
                 const SizedBox(height: 12),
                 ..._times.asMap().entries.map((e) {
                   final i = e.key;

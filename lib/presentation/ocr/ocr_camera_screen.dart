@@ -54,8 +54,8 @@ class _OcrCameraScreenState extends State<OcrCameraScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: SmartDozAppBar(
-        title: const Text('İlaç Etiketi Tara'),
+      appBar: const SmartDozAppBar(
+        title: Text('İlaç Etiketi Tara'),
         centerTitle: true,
       ),
       body: BodyBelowGlassAppBar(

@@ -3,14 +3,15 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../domain/entities/dose_event.dart';
 import '../../../domain/entities/reminder.dart';
 import '../../../domain/repositories/reminder_repository.dart';
 import '../../../domain/usecases/reminders/acknowledge_reminder_use_case.dart';
 import '../../../domain/usecases/reminders/get_reminders_for_day_use_case.dart';
+import '../../../domain/usecases/reminders/log_dose_event_use_case.dart';
 import '../../../domain/usecases/reminders/snooze_reminder_use_case.dart';
 import '../../../domain/usecases/stock/decrement_stock_use_case.dart';
 import '../../../services/notification/local_notification_service.dart';
-import '../../../services/notification/notification_scheduler.dart';
 
 part 'reminder_event.dart';
 part 'reminder_state.dart';
@@ -20,13 +21,13 @@ class ReminderBloc extends Bloc<ReminderEvent, ReminderState> {
     required GetRemindersForDayUseCase getRemindersForDay,
     required AcknowledgeReminderUseCase acknowledgeReminder,
     required SnoozeReminderUseCase snoozeReminder,
-    required NotificationScheduler scheduler,
     required DecrementStockUseCase decrementStock,
+    required LogDoseEventUseCase logDoseEvent,
   })  : _getForDay = getRemindersForDay,
         _acknowledge = acknowledgeReminder,
         _snooze = snoozeReminder,
-        _scheduler = scheduler,
         _decrementStock = decrementStock,
+        _logDoseEvent = logDoseEvent,
         super(const ReminderInitial()) {
     on<ReminderDaySelected>(_onDaySelected);
     on<ReminderAcknowledged>(_onAcknowledged);
@@ -36,8 +37,8 @@ class ReminderBloc extends Bloc<ReminderEvent, ReminderState> {
   final GetRemindersForDayUseCase _getForDay;
   final AcknowledgeReminderUseCase _acknowledge;
   final SnoozeReminderUseCase _snooze;
-  final NotificationScheduler _scheduler;
   final DecrementStockUseCase _decrementStock;
+  final LogDoseEventUseCase _logDoseEvent;
 
   Future<void> _onDaySelected(
       ReminderDaySelected event, Emitter<ReminderState> emit) async {
@@ -63,6 +64,11 @@ class ReminderBloc extends Bloc<ReminderEvent, ReminderState> {
 
     try {
       await _acknowledge(event.reminderId);
+      await _logDoseEvent(
+        reminderId: event.reminderId,
+        medId: event.medId,
+        action: DoseEventAction.taken,
+      );
       await LocalNotificationService.instance.cancelReminder(event.reminderId);
 
       // Stok düşümü "best-effort" — CLAUDE.md Rule 10: FSM'yi etkilemez
@@ -93,6 +99,11 @@ class ReminderBloc extends Bloc<ReminderEvent, ReminderState> {
       await _snooze(
         reminderId: event.reminderId,
         snoozeMinutes: event.snoozeMinutes,
+      );
+      await _logDoseEvent(
+        reminderId: event.reminderId,
+        medId: event.medId,
+        action: DoseEventAction.snoozed,
       );
 
       // 2. Eski bildirimi telefondan iptal et.

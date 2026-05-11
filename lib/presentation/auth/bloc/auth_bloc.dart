@@ -110,12 +110,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  @override
-  Future<void> close() {
-    return super.close();
-  }
-
-
   Future<void> _onGoogleSignIn(
       AuthGoogleSignInRequested event, Emitter<AuthState> emit) async {
     emit(const AuthLoading());
@@ -126,7 +120,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } on AuthFailure catch (e) {
       emit(AuthFailureState(e.message));
     } catch (e) {
-      emit(AuthFailureState('Google girişi başarısız oldu.'));
+      emit(const AuthFailureState('Google girişi başarısız oldu.'));
     }
   }
 
@@ -136,7 +130,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _signIn.repository.sendPasswordResetEmail(email: event.email);
       // Başarılı olursa bir şey emit etmiyoruz, ekran tarafında snackbar göstereceğiz.
     } catch (e) {
-      emit(AuthFailureState('Sıfırlama e-postası gönderilemedi.'));
+      emit(const AuthFailureState('Sıfırlama e-postası gönderilemedi.'));
     }
   }
 }

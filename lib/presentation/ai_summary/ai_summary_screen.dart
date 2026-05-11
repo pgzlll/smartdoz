@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../domain/entities/medication.dart';
 import '../widgets/body_below_glass_app_bar.dart';
 import '../widgets/gradient_filled_button.dart';
+import '../widgets/lottie_loading.dart';
 import '../widgets/smart_doz_app_bar.dart';
 import 'bloc/ai_summary_bloc.dart';
 import 'bloc/ai_summary_event.dart';
@@ -185,7 +186,7 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
           gradient: AppTheme.fabGradient,
           boxShadow: [
             BoxShadow(
-              color: AppTheme.primaryColor.withOpacity(0.35),
+              color: AppTheme.primaryColor.withValues(alpha: 0.35),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -200,10 +201,7 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
+                  child: LottieLoading(size: 18),
                 )
               : const Icon(Icons.description_outlined),
           label:
@@ -215,29 +213,10 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
           builder: (context, state) {
             return switch (state) {
               AiSummaryLoading() => const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 20),
-                      Text('Özet hazırlanıyor...'),
-                      SizedBox(height: 8),
-                      Text(
-                        'Groq AI ile analiz ediliyor',
-                        style: TextStyle(color: Colors.grey, fontSize: 12),
-                      ),
-                    ],
-                  ),
+                  child: LottieLoading(message: 'Özet hazırlanıyor...'),
                 ),
               ProspectusScanning() => const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 20),
-                      Text('Prospektüs taranıyor...'),
-                    ],
-                  ),
+                  child: LottieLoading(message: 'Prospektüs taranıyor...'),
                 ),
               AiSummaryLoaded(:final summary) => _SummaryContent(
                   medicationName: widget.medication.name,
@@ -629,11 +608,11 @@ class _SectionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            const Row(
               children: [
-                const Icon(Icons.dangerous, color: Colors.white, size: 20),
-                const SizedBox(width: 8),
-                const Expanded(
+                Icon(Icons.dangerous, color: Colors.white, size: 20),
+                SizedBox(width: 8),
+                Expanded(
                   child: Text(
                     'ONEMLI UYARILAR',
                     style: TextStyle(
@@ -679,10 +658,10 @@ class _SectionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withOpacity(0.35), width: 1.2),
+        border: Border.all(color: color.withValues(alpha: 0.35), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.08),
+            color: color.withValues(alpha: 0.08),
             blurRadius: 6,
             offset: const Offset(0, 3),
           ),
@@ -695,7 +674,7 @@ class _SectionCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(13)),
             ),

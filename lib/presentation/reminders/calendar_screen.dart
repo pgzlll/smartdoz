@@ -6,6 +6,7 @@ import '../../domain/entities/conflict_result.dart';
 import '../../domain/entities/reminder.dart';
 import '../../services/ai/conflict_detection_service.dart';
 import '../widgets/body_below_glass_app_bar.dart';
+import '../widgets/lottie_loading.dart';
 import '../widgets/smart_doz_app_bar.dart';
 import 'bloc/reminder_bloc.dart';
 
@@ -38,7 +39,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: SmartDozAppBar(title: const Text('Takvim')),
+      appBar: const SmartDozAppBar(title: Text('Takvim')),
       body: BodyBelowGlassAppBar(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,8 +93,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 },
                 builder: (context, state) {
                   if (state is ReminderLoading || state is ReminderInitial) {
-                    return Center(
-                      child: CircularProgressIndicator(color: scheme.primary),
+                    return const Center(
+                      child: LottieLoading(message: 'Hatırlatıcılar yükleniyor...'),
                     );
                   }
 
@@ -113,7 +114,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               padding: const EdgeInsets.all(20),
                               decoration: BoxDecoration(
                                 color: scheme.primaryContainer
-                                    .withOpacity(0.45),
+                                    .withValues(alpha: 0.45),
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -225,7 +226,7 @@ class _DaySelector extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF64748B).withOpacity(0.1),
+              color: const Color(0xFF64748B).withValues(alpha: 0.1),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -260,15 +261,15 @@ class _DaySelector extends StatelessWidget {
                           color: isSelected
                               ? null
                               : isToday
-                                  ? scheme.secondary.withOpacity(0.12)
+                                  ? scheme.secondary.withValues(alpha: 0.12)
                                   : scheme.surfaceContainerHighest,
                           border: Border.all(
                             color: isSelected
                                 ? Colors.transparent
                                 : isToday
-                                    ? scheme.secondary.withOpacity(0.65)
+                                    ? scheme.secondary.withValues(alpha: 0.65)
                                     : scheme.outlineVariant
-                                        .withOpacity(0.6),
+                                        .withValues(alpha: 0.6),
                             width: isToday && !isSelected ? 2 : 1,
                           ),
                         ),
@@ -283,7 +284,7 @@ class _DaySelector extends StatelessWidget {
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: isSelected
-                                      ? Colors.white.withOpacity(0.95)
+                                      ? Colors.white.withValues(alpha: 0.95)
                                       : scheme.onSurfaceVariant,
                                 ),
                               ),
@@ -414,22 +415,22 @@ _StatusAccent _statusAccent(BuildContext context, ReminderStatus status) {
       ),
     ReminderStatus.notified => _StatusAccent(
         icon: Icons.notifications_active_rounded,
-        background: scheme.secondary.withOpacity(0.18),
+        background: scheme.secondary.withValues(alpha: 0.18),
         foreground: scheme.secondary,
       ),
-    ReminderStatus.acked => _StatusAccent(
+    ReminderStatus.acked => const _StatusAccent(
         icon: Icons.check_circle_rounded,
-        background: const Color(0xFFD1FAE5),
-        foreground: const Color(0xFF059669),
+        background: Color(0xFFD1FAE5),
+        foreground: Color(0xFF059669),
       ),
-    ReminderStatus.snoozed => _StatusAccent(
+    ReminderStatus.snoozed => const _StatusAccent(
         icon: Icons.snooze_rounded,
-        background: const Color(0xFFFEF3C7),
-        foreground: const Color(0xFFD97706),
+        background: Color(0xFFFEF3C7),
+        foreground: Color(0xFFD97706),
       ),
     ReminderStatus.missed => _StatusAccent(
         icon: Icons.cancel_rounded,
-        background: scheme.errorContainer.withOpacity(0.65),
+        background: scheme.errorContainer.withValues(alpha: 0.65),
         foreground: scheme.error,
       ),
   };
@@ -457,10 +458,13 @@ class _ActionButtons extends StatelessWidget {
               ),
         ),
         IconButton(
-          icon: Icon(Icons.snooze_rounded, color: const Color(0xFFD97706)),
+          icon: const Icon(Icons.snooze_rounded, color: Color(0xFFD97706)),
           tooltip: 'Ertele (10 dk)',
           onPressed: () => context.read<ReminderBloc>().add(
-                ReminderSnoozed(reminderId: reminder.id),
+                ReminderSnoozed(
+                  reminderId: reminder.id,
+                  medId: reminder.medId,
+                ),
               ),
         ),
       ],
@@ -477,8 +481,8 @@ class _ConflictBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final amber = const Color(0xFFF59E0B);
-    final bg = const Color(0xFFFFFBEB);
+    const amber = Color(0xFFF59E0B);
+    const bg = Color(0xFFFFFBEB);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -486,10 +490,10 @@ class _ConflictBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: amber.withOpacity(0.45)),
+          border: Border.all(color: amber.withValues(alpha: 0.45)),
           boxShadow: [
             BoxShadow(
-              color: amber.withOpacity(0.08),
+              color: amber.withValues(alpha: 0.08),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -502,7 +506,7 @@ class _ConflictBanner extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, color: amber, size: 22),
+                  const Icon(Icons.warning_amber_rounded, color: amber, size: 22),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -523,7 +527,7 @@ class _ConflictBanner extends StatelessWidget {
                     '• ${c.medNameA} — ${c.medNameB}  '
                     '(${c.timeDiffMinutes} dk arayla)',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurface.withOpacity(0.85),
+                          color: scheme.onSurface.withValues(alpha: 0.85),
                           height: 1.35,
                         ),
                   ),

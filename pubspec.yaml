@@ -10,6 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  lottie: ^3.1.2
 
   # Firebase
   firebase_core: ^3.6.0
@@ -52,6 +53,7 @@ dependencies:
 
   # Local Cache
   hive_flutter: ^1.1.0
+  shared_preferences: ^2.3.2
 
   # Functional Error Handling (Either / Failure)
   dartz: ^0.10.1
@@ -73,3 +75,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/drugs.json
+    - assets/animations/

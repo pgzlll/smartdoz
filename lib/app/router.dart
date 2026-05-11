@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,6 +9,8 @@ import '../app/di.dart';
 import '../domain/entities/medication.dart';
 import '../presentation/ai_summary/ai_summary_screen.dart';
 import '../presentation/ai_summary/bloc/ai_summary_bloc.dart';
+import '../presentation/analytics/adherence_dashboard_screen.dart';
+import '../presentation/analytics/bloc/analytics_cubit.dart';
 import '../presentation/auth/bloc/auth_bloc.dart';
 import '../presentation/auth/login_screen.dart';
 import '../presentation/auth/register_screen.dart';
@@ -19,12 +23,13 @@ import '../presentation/ocr/bloc/ocr_bloc.dart';
 import '../presentation/ocr/ocr_camera_screen.dart';
 import '../presentation/reminders/bloc/reminder_bloc.dart';
 import '../presentation/reminders/calendar_screen.dart';
+import '../presentation/widgets/lottie_loading.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
   Widget build(BuildContext context) => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: LottieLoading(message: 'Yükleniyor...')),
       );
 }
 
@@ -158,6 +163,18 @@ GoRouter createRouter(AuthBloc authBloc) {
           );
         },
       ),
+
+      // ── Analytics Dashboard (Phase 7) ─────────────────────────────────────
+      GoRoute(
+        path: '/analytics',
+        builder: (context, state) {
+          final uid = (authBloc.state as AuthAuthenticated).user.uid;
+          return BlocProvider(
+            create: (_) => sl<AnalyticsCubit>(),
+            child: AdherenceDashboardScreen(uid: uid),
+          );
+        },
+      ),
     ],
   );
 }
@@ -167,7 +184,7 @@ class GoRouterAuthNotifier extends ChangeNotifier {
     _subscription = authBloc.stream.listen((_) => notifyListeners());
   }
 
-  late final _subscription;
+  late final StreamSubscription _subscription;
 
   @override
   void dispose() {

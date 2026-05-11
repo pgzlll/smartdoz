@@ -137,14 +137,14 @@ class LocalNotificationService {
       '💊 İlaç Zamanı',
       '${reminder.medicationName} — ${reminder.dosage}',
       scheduledDate,
-      NotificationDetails(
+      const NotificationDetails(
         android: AndroidNotificationDetails(
           'medication_reminders',
           'İlaç Hatırlatıcıları',
           channelDescription: 'SmartDoz ilaç hatırlatma bildirimleri',
           importance: Importance.high,
           priority: Priority.high,
-          actions: const [
+          actions: [
             AndroidNotificationAction(
               'action_taken',
               'Aldım ✓',
@@ -157,7 +157,7 @@ class LocalNotificationService {
             ),
           ],
         ),
-        iOS: const DarwinNotificationDetails(
+        iOS: DarwinNotificationDetails(
           categoryIdentifier: 'medication_reminder',
         ),
       ),

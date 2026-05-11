@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../widgets/auth_brand_header.dart';
 import '../widgets/gradient_filled_button.dart';
+import '../widgets/lottie_loading.dart';
 import 'bloc/auth_bloc.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -85,8 +86,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             if (v == null || v.trim().isEmpty) {
                               return 'E-posta boş bırakılamaz';
                             }
-                            if (!v.contains('@'))
+                            if (!v.contains('@')) {
                               return 'Geçerli bir e-posta girin';
+                            }
                             return null;
                           },
                         ),
@@ -111,8 +113,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                           validator: (v) {
-                            if (v == null || v.isEmpty)
+                            if (v == null || v.isEmpty) {
                               return 'Şifre boş bırakılamaz';
+                            }
                             return null;
                           },
                         ),
@@ -160,8 +163,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ? const SizedBox(
                                   height: 20,
                                   width: 20,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Colors.white),
+                                  child: LottieLoading(size: 20),
                                 )
                               : const Text('Giriş Yap'),
                         ),
