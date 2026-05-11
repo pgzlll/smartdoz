@@ -358,17 +358,21 @@ class _ReminderTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${reminder.dosage}  •  ${_formatTime(reminder.plannedAt)}',
+                    '${reminder.dosage}  •  ${_timeSummaryForTile(reminder)}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
                   ),
                   if (reminder.status == ReminderStatus.snoozed &&
-                      reminder.snoozedUntil != null)
+                      reminder.snoozedUntil != null &&
+                      reminder.originalPlannedAt != null &&
+                      !_sameMinute(
+                          reminder.originalPlannedAt!, reminder.snoozedUntil!))
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        'Ertelendi: ${_formatTime(reminder.snoozedUntil!)}',
+                        'Kayıt: ${_formatTime(reminder.originalPlannedAt!)}'
+                        '  •  Ertelendi: ${_formatTime(reminder.snoozedUntil!)}',
                         style: TextStyle(
                           color: scheme.secondary,
                           fontSize: 12,
@@ -391,6 +395,22 @@ class _ReminderTile extends StatelessWidget {
 
   String _formatTime(DateTime dt) =>
       '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+
+  bool _sameMinute(DateTime a, DateTime b) =>
+      a.year == b.year &&
+      a.month == b.month &&
+      a.day == b.day &&
+      a.hour == b.hour &&
+      a.minute == b.minute;
+
+  /// Snooze sonrası [plannedAt] yeni saate çekilir; satırda gösterim buna göre.
+  String _timeSummaryForTile(Reminder reminder) {
+    if (reminder.status == ReminderStatus.snoozed &&
+        reminder.snoozedUntil != null) {
+      return _formatTime(reminder.plannedAt);
+    }
+    return _formatTime(reminder.plannedAt);
+  }
 }
 
 class _StatusAccent {

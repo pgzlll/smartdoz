@@ -12,6 +12,8 @@ class Reminder with _$Reminder {
     required String medicationName,   // denormalized — UI'da sorgu yapmadan gösterim
     required String dosage,           // denormalized
     required DateTime plannedAt,
+    /// İlk planlanan doz saati (ertelemeden önce). Takvimde hem kayıt hem yeni saat gösterilir.
+    DateTime? originalPlannedAt,
     required ReminderStatus status,
     DateTime? sentAt,
     DateTime? ackedAt,

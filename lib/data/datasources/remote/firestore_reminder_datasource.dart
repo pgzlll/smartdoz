@@ -49,6 +49,7 @@ class FirestoreReminderDatasource {
           medicationName: reminder.medicationName,
           dosage: reminder.dosage,
           plannedAt: reminder.plannedAt,
+          originalPlannedAt: reminder.originalPlannedAt ?? reminder.plannedAt,
           status: reminder.status,
           sentAt: reminder.sentAt,
           ackedAt: reminder.ackedAt,

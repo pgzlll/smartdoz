@@ -64,11 +64,17 @@ class ReminderRepositoryImpl implements ReminderRepository {
     required String reminderId,
     required DateTime snoozedUntil,
   }) async {
-    await _datasource.updateStatus(reminderId, {
+    final existing = await getReminder(reminderId);
+    final update = <String, dynamic>{
       'status': ReminderStatus.snoozed.name,
       'snoozedUntil': Timestamp.fromDate(snoozedUntil),
+      'plannedAt': Timestamp.fromDate(snoozedUntil),
       'snoozeCount': FieldValue.increment(1),
-    });
+    };
+    if (existing != null && existing.originalPlannedAt == null) {
+      update['originalPlannedAt'] = Timestamp.fromDate(existing.plannedAt);
+    }
+    await _datasource.updateStatus(reminderId, update);
   }
 
   @override

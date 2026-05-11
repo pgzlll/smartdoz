@@ -12,7 +12,8 @@ part of 'medication.dart';
 T _$identity<T>(T value) => value;
 
 final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
+  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
+);
 
 /// @nodoc
 mixin _$Medication {
@@ -39,21 +40,23 @@ mixin _$Medication {
 /// @nodoc
 abstract class $MedicationCopyWith<$Res> {
   factory $MedicationCopyWith(
-          Medication value, $Res Function(Medication) then) =
-      _$MedicationCopyWithImpl<$Res, Medication>;
+    Medication value,
+    $Res Function(Medication) then,
+  ) = _$MedicationCopyWithImpl<$Res, Medication>;
   @useResult
-  $Res call(
-      {String id,
-      String uid,
-      String name,
-      String dosage,
-      String frequency,
-      List<String> usageTimes,
-      MedicationDuration duration,
-      DateTime? expiryDate,
-      MedicationStock stock,
-      MedicationSource source,
-      DateTime createdAt});
+  $Res call({
+    String id,
+    String uid,
+    String name,
+    String dosage,
+    String frequency,
+    List<String> usageTimes,
+    MedicationDuration duration,
+    DateTime? expiryDate,
+    MedicationStock stock,
+    MedicationSource source,
+    DateTime createdAt,
+  });
 
   $MedicationDurationCopyWith<$Res> get duration;
   $MedicationStockCopyWith<$Res> get stock;
@@ -86,52 +89,55 @@ class _$MedicationCopyWithImpl<$Res, $Val extends Medication>
     Object? source = null,
     Object? createdAt = null,
   }) {
-    return _then(_value.copyWith(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      uid: null == uid
-          ? _value.uid
-          : uid // ignore: cast_nullable_to_non_nullable
-              as String,
-      name: null == name
-          ? _value.name
-          : name // ignore: cast_nullable_to_non_nullable
-              as String,
-      dosage: null == dosage
-          ? _value.dosage
-          : dosage // ignore: cast_nullable_to_non_nullable
-              as String,
-      frequency: null == frequency
-          ? _value.frequency
-          : frequency // ignore: cast_nullable_to_non_nullable
-              as String,
-      usageTimes: null == usageTimes
-          ? _value.usageTimes
-          : usageTimes // ignore: cast_nullable_to_non_nullable
-              as List<String>,
-      duration: null == duration
-          ? _value.duration
-          : duration // ignore: cast_nullable_to_non_nullable
-              as MedicationDuration,
-      expiryDate: freezed == expiryDate
-          ? _value.expiryDate
-          : expiryDate // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      stock: null == stock
-          ? _value.stock
-          : stock // ignore: cast_nullable_to_non_nullable
-              as MedicationStock,
-      source: null == source
-          ? _value.source
-          : source // ignore: cast_nullable_to_non_nullable
-              as MedicationSource,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            uid: null == uid
+                ? _value.uid
+                : uid // ignore: cast_nullable_to_non_nullable
+                      as String,
+            name: null == name
+                ? _value.name
+                : name // ignore: cast_nullable_to_non_nullable
+                      as String,
+            dosage: null == dosage
+                ? _value.dosage
+                : dosage // ignore: cast_nullable_to_non_nullable
+                      as String,
+            frequency: null == frequency
+                ? _value.frequency
+                : frequency // ignore: cast_nullable_to_non_nullable
+                      as String,
+            usageTimes: null == usageTimes
+                ? _value.usageTimes
+                : usageTimes // ignore: cast_nullable_to_non_nullable
+                      as List<String>,
+            duration: null == duration
+                ? _value.duration
+                : duration // ignore: cast_nullable_to_non_nullable
+                      as MedicationDuration,
+            expiryDate: freezed == expiryDate
+                ? _value.expiryDate
+                : expiryDate // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            stock: null == stock
+                ? _value.stock
+                : stock // ignore: cast_nullable_to_non_nullable
+                      as MedicationStock,
+            source: null == source
+                ? _value.source
+                : source // ignore: cast_nullable_to_non_nullable
+                      as MedicationSource,
+            createdAt: null == createdAt
+                ? _value.createdAt
+                : createdAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime,
+          )
+          as $Val,
+    );
   }
 
   /// Create a copy of Medication
@@ -159,22 +165,24 @@ class _$MedicationCopyWithImpl<$Res, $Val extends Medication>
 abstract class _$$MedicationImplCopyWith<$Res>
     implements $MedicationCopyWith<$Res> {
   factory _$$MedicationImplCopyWith(
-          _$MedicationImpl value, $Res Function(_$MedicationImpl) then) =
-      __$$MedicationImplCopyWithImpl<$Res>;
+    _$MedicationImpl value,
+    $Res Function(_$MedicationImpl) then,
+  ) = __$$MedicationImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call(
-      {String id,
-      String uid,
-      String name,
-      String dosage,
-      String frequency,
-      List<String> usageTimes,
-      MedicationDuration duration,
-      DateTime? expiryDate,
-      MedicationStock stock,
-      MedicationSource source,
-      DateTime createdAt});
+  $Res call({
+    String id,
+    String uid,
+    String name,
+    String dosage,
+    String frequency,
+    List<String> usageTimes,
+    MedicationDuration duration,
+    DateTime? expiryDate,
+    MedicationStock stock,
+    MedicationSource source,
+    DateTime createdAt,
+  });
 
   @override
   $MedicationDurationCopyWith<$Res> get duration;
@@ -187,8 +195,9 @@ class __$$MedicationImplCopyWithImpl<$Res>
     extends _$MedicationCopyWithImpl<$Res, _$MedicationImpl>
     implements _$$MedicationImplCopyWith<$Res> {
   __$$MedicationImplCopyWithImpl(
-      _$MedicationImpl _value, $Res Function(_$MedicationImpl) _then)
-      : super(_value, _then);
+    _$MedicationImpl _value,
+    $Res Function(_$MedicationImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of Medication
   /// with the given fields replaced by the non-null parameter values.
@@ -207,71 +216,73 @@ class __$$MedicationImplCopyWithImpl<$Res>
     Object? source = null,
     Object? createdAt = null,
   }) {
-    return _then(_$MedicationImpl(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      uid: null == uid
-          ? _value.uid
-          : uid // ignore: cast_nullable_to_non_nullable
-              as String,
-      name: null == name
-          ? _value.name
-          : name // ignore: cast_nullable_to_non_nullable
-              as String,
-      dosage: null == dosage
-          ? _value.dosage
-          : dosage // ignore: cast_nullable_to_non_nullable
-              as String,
-      frequency: null == frequency
-          ? _value.frequency
-          : frequency // ignore: cast_nullable_to_non_nullable
-              as String,
-      usageTimes: null == usageTimes
-          ? _value._usageTimes
-          : usageTimes // ignore: cast_nullable_to_non_nullable
-              as List<String>,
-      duration: null == duration
-          ? _value.duration
-          : duration // ignore: cast_nullable_to_non_nullable
-              as MedicationDuration,
-      expiryDate: freezed == expiryDate
-          ? _value.expiryDate
-          : expiryDate // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      stock: null == stock
-          ? _value.stock
-          : stock // ignore: cast_nullable_to_non_nullable
-              as MedicationStock,
-      source: null == source
-          ? _value.source
-          : source // ignore: cast_nullable_to_non_nullable
-              as MedicationSource,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ));
+    return _then(
+      _$MedicationImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        uid: null == uid
+            ? _value.uid
+            : uid // ignore: cast_nullable_to_non_nullable
+                  as String,
+        name: null == name
+            ? _value.name
+            : name // ignore: cast_nullable_to_non_nullable
+                  as String,
+        dosage: null == dosage
+            ? _value.dosage
+            : dosage // ignore: cast_nullable_to_non_nullable
+                  as String,
+        frequency: null == frequency
+            ? _value.frequency
+            : frequency // ignore: cast_nullable_to_non_nullable
+                  as String,
+        usageTimes: null == usageTimes
+            ? _value._usageTimes
+            : usageTimes // ignore: cast_nullable_to_non_nullable
+                  as List<String>,
+        duration: null == duration
+            ? _value.duration
+            : duration // ignore: cast_nullable_to_non_nullable
+                  as MedicationDuration,
+        expiryDate: freezed == expiryDate
+            ? _value.expiryDate
+            : expiryDate // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        stock: null == stock
+            ? _value.stock
+            : stock // ignore: cast_nullable_to_non_nullable
+                  as MedicationStock,
+        source: null == source
+            ? _value.source
+            : source // ignore: cast_nullable_to_non_nullable
+                  as MedicationSource,
+        createdAt: null == createdAt
+            ? _value.createdAt
+            : createdAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime,
+      ),
+    );
   }
 }
 
 /// @nodoc
 
 class _$MedicationImpl implements _Medication {
-  const _$MedicationImpl(
-      {required this.id,
-      required this.uid,
-      required this.name,
-      required this.dosage,
-      required this.frequency,
-      required final List<String> usageTimes,
-      required this.duration,
-      this.expiryDate,
-      required this.stock,
-      required this.source,
-      required this.createdAt})
-      : _usageTimes = usageTimes;
+  const _$MedicationImpl({
+    required this.id,
+    required this.uid,
+    required this.name,
+    required this.dosage,
+    required this.frequency,
+    required final List<String> usageTimes,
+    required this.duration,
+    this.expiryDate,
+    required this.stock,
+    required this.source,
+    required this.createdAt,
+  }) : _usageTimes = usageTimes;
 
   @override
   final String id;
@@ -291,7 +302,7 @@ class _$MedicationImpl implements _Medication {
     return EqualUnmodifiableListView(_usageTimes);
   }
 
-// ["08:00", "20:00"]
+  // ["08:00", "20:00"]
   @override
   final MedicationDuration duration;
   @override
@@ -319,8 +330,10 @@ class _$MedicationImpl implements _Medication {
             (identical(other.dosage, dosage) || other.dosage == dosage) &&
             (identical(other.frequency, frequency) ||
                 other.frequency == frequency) &&
-            const DeepCollectionEquality()
-                .equals(other._usageTimes, _usageTimes) &&
+            const DeepCollectionEquality().equals(
+              other._usageTimes,
+              _usageTimes,
+            ) &&
             (identical(other.duration, duration) ||
                 other.duration == duration) &&
             (identical(other.expiryDate, expiryDate) ||
@@ -333,18 +346,19 @@ class _$MedicationImpl implements _Medication {
 
   @override
   int get hashCode => Object.hash(
-      runtimeType,
-      id,
-      uid,
-      name,
-      dosage,
-      frequency,
-      const DeepCollectionEquality().hash(_usageTimes),
-      duration,
-      expiryDate,
-      stock,
-      source,
-      createdAt);
+    runtimeType,
+    id,
+    uid,
+    name,
+    dosage,
+    frequency,
+    const DeepCollectionEquality().hash(_usageTimes),
+    duration,
+    expiryDate,
+    stock,
+    source,
+    createdAt,
+  );
 
   /// Create a copy of Medication
   /// with the given fields replaced by the non-null parameter values.
@@ -356,18 +370,19 @@ class _$MedicationImpl implements _Medication {
 }
 
 abstract class _Medication implements Medication {
-  const factory _Medication(
-      {required final String id,
-      required final String uid,
-      required final String name,
-      required final String dosage,
-      required final String frequency,
-      required final List<String> usageTimes,
-      required final MedicationDuration duration,
-      final DateTime? expiryDate,
-      required final MedicationStock stock,
-      required final MedicationSource source,
-      required final DateTime createdAt}) = _$MedicationImpl;
+  const factory _Medication({
+    required final String id,
+    required final String uid,
+    required final String name,
+    required final String dosage,
+    required final String frequency,
+    required final List<String> usageTimes,
+    required final MedicationDuration duration,
+    final DateTime? expiryDate,
+    required final MedicationStock stock,
+    required final MedicationSource source,
+    required final DateTime createdAt,
+  }) = _$MedicationImpl;
 
   @override
   String get id;
@@ -415,8 +430,9 @@ mixin _$MedicationDuration {
 /// @nodoc
 abstract class $MedicationDurationCopyWith<$Res> {
   factory $MedicationDurationCopyWith(
-          MedicationDuration value, $Res Function(MedicationDuration) then) =
-      _$MedicationDurationCopyWithImpl<$Res, MedicationDuration>;
+    MedicationDuration value,
+    $Res Function(MedicationDuration) then,
+  ) = _$MedicationDurationCopyWithImpl<$Res, MedicationDuration>;
   @useResult
   $Res call({DateTime startDate, DateTime? endDate});
 }
@@ -435,29 +451,30 @@ class _$MedicationDurationCopyWithImpl<$Res, $Val extends MedicationDuration>
   /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
-  $Res call({
-    Object? startDate = null,
-    Object? endDate = freezed,
-  }) {
-    return _then(_value.copyWith(
-      startDate: null == startDate
-          ? _value.startDate
-          : startDate // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      endDate: freezed == endDate
-          ? _value.endDate
-          : endDate // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-    ) as $Val);
+  $Res call({Object? startDate = null, Object? endDate = freezed}) {
+    return _then(
+      _value.copyWith(
+            startDate: null == startDate
+                ? _value.startDate
+                : startDate // ignore: cast_nullable_to_non_nullable
+                      as DateTime,
+            endDate: freezed == endDate
+                ? _value.endDate
+                : endDate // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+          )
+          as $Val,
+    );
   }
 }
 
 /// @nodoc
 abstract class _$$MedicationDurationImplCopyWith<$Res>
     implements $MedicationDurationCopyWith<$Res> {
-  factory _$$MedicationDurationImplCopyWith(_$MedicationDurationImpl value,
-          $Res Function(_$MedicationDurationImpl) then) =
-      __$$MedicationDurationImplCopyWithImpl<$Res>;
+  factory _$$MedicationDurationImplCopyWith(
+    _$MedicationDurationImpl value,
+    $Res Function(_$MedicationDurationImpl) then,
+  ) = __$$MedicationDurationImplCopyWithImpl<$Res>;
   @override
   @useResult
   $Res call({DateTime startDate, DateTime? endDate});
@@ -467,28 +484,28 @@ abstract class _$$MedicationDurationImplCopyWith<$Res>
 class __$$MedicationDurationImplCopyWithImpl<$Res>
     extends _$MedicationDurationCopyWithImpl<$Res, _$MedicationDurationImpl>
     implements _$$MedicationDurationImplCopyWith<$Res> {
-  __$$MedicationDurationImplCopyWithImpl(_$MedicationDurationImpl _value,
-      $Res Function(_$MedicationDurationImpl) _then)
-      : super(_value, _then);
+  __$$MedicationDurationImplCopyWithImpl(
+    _$MedicationDurationImpl _value,
+    $Res Function(_$MedicationDurationImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of MedicationDuration
   /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
-  $Res call({
-    Object? startDate = null,
-    Object? endDate = freezed,
-  }) {
-    return _then(_$MedicationDurationImpl(
-      startDate: null == startDate
-          ? _value.startDate
-          : startDate // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      endDate: freezed == endDate
-          ? _value.endDate
-          : endDate // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-    ));
+  $Res call({Object? startDate = null, Object? endDate = freezed}) {
+    return _then(
+      _$MedicationDurationImpl(
+        startDate: null == startDate
+            ? _value.startDate
+            : startDate // ignore: cast_nullable_to_non_nullable
+                  as DateTime,
+        endDate: freezed == endDate
+            ? _value.endDate
+            : endDate // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+      ),
+    );
   }
 }
 
@@ -527,13 +544,16 @@ class _$MedicationDurationImpl implements _MedicationDuration {
   @pragma('vm:prefer-inline')
   _$$MedicationDurationImplCopyWith<_$MedicationDurationImpl> get copyWith =>
       __$$MedicationDurationImplCopyWithImpl<_$MedicationDurationImpl>(
-          this, _$identity);
+        this,
+        _$identity,
+      );
 }
 
 abstract class _MedicationDuration implements MedicationDuration {
-  const factory _MedicationDuration(
-      {required final DateTime startDate,
-      final DateTime? endDate}) = _$MedicationDurationImpl;
+  const factory _MedicationDuration({
+    required final DateTime startDate,
+    final DateTime? endDate,
+  }) = _$MedicationDurationImpl;
 
   @override
   DateTime get startDate;
@@ -566,15 +586,17 @@ mixin _$MedicationStock {
 /// @nodoc
 abstract class $MedicationStockCopyWith<$Res> {
   factory $MedicationStockCopyWith(
-          MedicationStock value, $Res Function(MedicationStock) then) =
-      _$MedicationStockCopyWithImpl<$Res, MedicationStock>;
+    MedicationStock value,
+    $Res Function(MedicationStock) then,
+  ) = _$MedicationStockCopyWithImpl<$Res, MedicationStock>;
   @useResult
-  $Res call(
-      {int initial,
-      int perDose,
-      int current,
-      int minThreshold,
-      DateTime lastUpdated});
+  $Res call({
+    int initial,
+    int perDose,
+    int current,
+    int minThreshold,
+    DateTime lastUpdated,
+  });
 }
 
 /// @nodoc
@@ -598,45 +620,50 @@ class _$MedicationStockCopyWithImpl<$Res, $Val extends MedicationStock>
     Object? minThreshold = null,
     Object? lastUpdated = null,
   }) {
-    return _then(_value.copyWith(
-      initial: null == initial
-          ? _value.initial
-          : initial // ignore: cast_nullable_to_non_nullable
-              as int,
-      perDose: null == perDose
-          ? _value.perDose
-          : perDose // ignore: cast_nullable_to_non_nullable
-              as int,
-      current: null == current
-          ? _value.current
-          : current // ignore: cast_nullable_to_non_nullable
-              as int,
-      minThreshold: null == minThreshold
-          ? _value.minThreshold
-          : minThreshold // ignore: cast_nullable_to_non_nullable
-              as int,
-      lastUpdated: null == lastUpdated
-          ? _value.lastUpdated
-          : lastUpdated // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            initial: null == initial
+                ? _value.initial
+                : initial // ignore: cast_nullable_to_non_nullable
+                      as int,
+            perDose: null == perDose
+                ? _value.perDose
+                : perDose // ignore: cast_nullable_to_non_nullable
+                      as int,
+            current: null == current
+                ? _value.current
+                : current // ignore: cast_nullable_to_non_nullable
+                      as int,
+            minThreshold: null == minThreshold
+                ? _value.minThreshold
+                : minThreshold // ignore: cast_nullable_to_non_nullable
+                      as int,
+            lastUpdated: null == lastUpdated
+                ? _value.lastUpdated
+                : lastUpdated // ignore: cast_nullable_to_non_nullable
+                      as DateTime,
+          )
+          as $Val,
+    );
   }
 }
 
 /// @nodoc
 abstract class _$$MedicationStockImplCopyWith<$Res>
     implements $MedicationStockCopyWith<$Res> {
-  factory _$$MedicationStockImplCopyWith(_$MedicationStockImpl value,
-          $Res Function(_$MedicationStockImpl) then) =
-      __$$MedicationStockImplCopyWithImpl<$Res>;
+  factory _$$MedicationStockImplCopyWith(
+    _$MedicationStockImpl value,
+    $Res Function(_$MedicationStockImpl) then,
+  ) = __$$MedicationStockImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call(
-      {int initial,
-      int perDose,
-      int current,
-      int minThreshold,
-      DateTime lastUpdated});
+  $Res call({
+    int initial,
+    int perDose,
+    int current,
+    int minThreshold,
+    DateTime lastUpdated,
+  });
 }
 
 /// @nodoc
@@ -644,8 +671,9 @@ class __$$MedicationStockImplCopyWithImpl<$Res>
     extends _$MedicationStockCopyWithImpl<$Res, _$MedicationStockImpl>
     implements _$$MedicationStockImplCopyWith<$Res> {
   __$$MedicationStockImplCopyWithImpl(
-      _$MedicationStockImpl _value, $Res Function(_$MedicationStockImpl) _then)
-      : super(_value, _then);
+    _$MedicationStockImpl _value,
+    $Res Function(_$MedicationStockImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of MedicationStock
   /// with the given fields replaced by the non-null parameter values.
@@ -658,40 +686,43 @@ class __$$MedicationStockImplCopyWithImpl<$Res>
     Object? minThreshold = null,
     Object? lastUpdated = null,
   }) {
-    return _then(_$MedicationStockImpl(
-      initial: null == initial
-          ? _value.initial
-          : initial // ignore: cast_nullable_to_non_nullable
-              as int,
-      perDose: null == perDose
-          ? _value.perDose
-          : perDose // ignore: cast_nullable_to_non_nullable
-              as int,
-      current: null == current
-          ? _value.current
-          : current // ignore: cast_nullable_to_non_nullable
-              as int,
-      minThreshold: null == minThreshold
-          ? _value.minThreshold
-          : minThreshold // ignore: cast_nullable_to_non_nullable
-              as int,
-      lastUpdated: null == lastUpdated
-          ? _value.lastUpdated
-          : lastUpdated // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ));
+    return _then(
+      _$MedicationStockImpl(
+        initial: null == initial
+            ? _value.initial
+            : initial // ignore: cast_nullable_to_non_nullable
+                  as int,
+        perDose: null == perDose
+            ? _value.perDose
+            : perDose // ignore: cast_nullable_to_non_nullable
+                  as int,
+        current: null == current
+            ? _value.current
+            : current // ignore: cast_nullable_to_non_nullable
+                  as int,
+        minThreshold: null == minThreshold
+            ? _value.minThreshold
+            : minThreshold // ignore: cast_nullable_to_non_nullable
+                  as int,
+        lastUpdated: null == lastUpdated
+            ? _value.lastUpdated
+            : lastUpdated // ignore: cast_nullable_to_non_nullable
+                  as DateTime,
+      ),
+    );
   }
 }
 
 /// @nodoc
 
 class _$MedicationStockImpl implements _MedicationStock {
-  const _$MedicationStockImpl(
-      {required this.initial,
-      required this.perDose,
-      required this.current,
-      required this.minThreshold,
-      required this.lastUpdated});
+  const _$MedicationStockImpl({
+    required this.initial,
+    required this.perDose,
+    required this.current,
+    required this.minThreshold,
+    required this.lastUpdated,
+  });
 
   @override
   final int initial;
@@ -725,7 +756,13 @@ class _$MedicationStockImpl implements _MedicationStock {
 
   @override
   int get hashCode => Object.hash(
-      runtimeType, initial, perDose, current, minThreshold, lastUpdated);
+    runtimeType,
+    initial,
+    perDose,
+    current,
+    minThreshold,
+    lastUpdated,
+  );
 
   /// Create a copy of MedicationStock
   /// with the given fields replaced by the non-null parameter values.
@@ -734,16 +771,19 @@ class _$MedicationStockImpl implements _MedicationStock {
   @pragma('vm:prefer-inline')
   _$$MedicationStockImplCopyWith<_$MedicationStockImpl> get copyWith =>
       __$$MedicationStockImplCopyWithImpl<_$MedicationStockImpl>(
-          this, _$identity);
+        this,
+        _$identity,
+      );
 }
 
 abstract class _MedicationStock implements MedicationStock {
-  const factory _MedicationStock(
-      {required final int initial,
-      required final int perDose,
-      required final int current,
-      required final int minThreshold,
-      required final DateTime lastUpdated}) = _$MedicationStockImpl;
+  const factory _MedicationStock({
+    required final int initial,
+    required final int perDose,
+    required final int current,
+    required final int minThreshold,
+    required final DateTime lastUpdated,
+  }) = _$MedicationStockImpl;
 
   @override
   int get initial;

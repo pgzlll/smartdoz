@@ -71,6 +71,12 @@
 		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>
+	<!-- Mikrofon — Ses asistanı (STT) için -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SmartDoz, sesli komutlarınızı tanımak için mikrofona erişmek istiyor.</string>
+	<!-- Konuşma tanıma — Sesli ilaç hatırlatıcı komutları için -->
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>SmartDoz, ilaç alma komutlarınızı anlamak için konuşma tanıma özelliğini kullanmak istiyor.</string>
 	<!-- Kamera — OCR ilaç etiketi taraması için -->
 	<key>NSCameraUsageDescription</key>
 	<string>SmartDoz, ilaç etiketini okumak için kameranıza erişmek istiyor.</string>

@@ -38,6 +38,11 @@ class MedicationListScreen extends StatelessWidget {
             },
           ),
           IconButton(
+            icon: const Icon(Icons.mic_rounded),
+            tooltip: 'Sesli Asistan',
+            onPressed: () => context.push('/voice'),
+          ),
+          IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () =>
                 context.read<AuthBloc>().add(const AuthSignOutRequested()),

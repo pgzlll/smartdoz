@@ -4,24 +4,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/conflict_result.dart';
+import '../../domain/entities/drug_interaction.dart';
+import '../../domain/entities/medication.dart';
+import '../../services/voice/voice_service.dart';
 import '../widgets/body_below_glass_app_bar.dart';
 import '../widgets/gradient_filled_button.dart';
 import '../widgets/smart_doz_app_bar.dart';
-import '../../domain/entities/drug_interaction.dart';
-import '../../domain/entities/medication.dart';
 import 'bloc/interaction_bloc.dart';
 import 'bloc/interaction_event.dart';
 import 'bloc/interaction_state.dart';
 
 /// Kullanıcının ilaçlar arasında etkileşim sorgusu yapabileceği ekran.
 /// Koşul 3: "Birlikte alınabilir mi?" açık kullanıcı sorgusunu karşılar.
+/// [voiceMode] = true ise sonuç TTS ile sesli okunur.
 class InteractionCheckScreen extends StatefulWidget {
   const InteractionCheckScreen({
     super.key,
     required this.medications,
+    this.voiceMode = false,
   });
 
   final List<Medication> medications;
+  final bool voiceMode;
 
   @override
   State<InteractionCheckScreen> createState() => _InteractionCheckScreenState();
@@ -30,6 +34,89 @@ class InteractionCheckScreen extends StatefulWidget {
 class _InteractionCheckScreenState extends State<InteractionCheckScreen> {
   Medication? _selectedA;
   Medication? _selectedB;
+  bool _voiceMedicationWizardStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.voiceMode) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _runInteractionVoiceWizard());
+    }
+  }
+
+  String _normVoice(String s) {
+    final t = s.toLowerCase().trim();
+    return t
+        .replaceAll('ı', 'i')
+        .replaceAll('ğ', 'g')
+        .replaceAll('ü', 'u')
+        .replaceAll('ş', 's')
+        .replaceAll('ö', 'o')
+        .replaceAll('ç', 'c');
+  }
+
+  Medication? _findMedicationBySpeech(String? said, List<Medication> meds) {
+    if (said == null || said.isEmpty) return null;
+    final n = _normVoice(said);
+    for (final m in meds) {
+      final mn = _normVoice(m.name);
+      if (mn.isNotEmpty && (n.contains(mn) || mn.contains(n))) return m;
+    }
+    return null;
+  }
+
+  Future<void> _runInteractionVoiceWizard() async {
+    if (_voiceMedicationWizardStarted || !mounted) return;
+    _voiceMedicationWizardStarted = true;
+
+    final meds = widget.medications;
+    if (meds.length < 2) {
+      await VoiceService.instance.speak(
+          'İlaç etkileşimi için en az iki kayıtlı ilaç gerekir. Önce ilaç ekleyin.');
+      return;
+    }
+    await VoiceService.instance.speak(
+        'İlaç etkileşimi. Hangi iki ilacın birlikte kullanılıp kullanılamayacağını öğrenmek istiyorsunuz? Önce birinci ilacın adını söyleyin.');
+
+    final t1 = await VoiceService.instance.listenOnceRaw();
+    if (!mounted) return;
+    final m1 = _findMedicationBySpeech(t1, meds);
+    if (m1 == null) {
+      await VoiceService.instance.speak(
+          'Birinci ilacı anlayamadım. Lütfen listeden seçin veya sesli asistana dönüp tekrar deneyin.');
+      return;
+    }
+    setState(() => _selectedA = m1);
+
+    await VoiceService.instance.speak('Tamam. Şimdi ikinci ilacın adını söyleyin.');
+
+    final t2 = await VoiceService.instance.listenOnceRaw();
+    if (!mounted) return;
+    final m2 = _findMedicationBySpeech(t2, meds);
+    if (m2 == null || m2.id == m1.id) {
+      await VoiceService.instance.speak(
+          'İkinci ilacı anlayamadım veya aynı ilaç seçildi. İkinci ilacı ekrandan seçebilirsiniz.');
+      return;
+    }
+    setState(() => _selectedB = m2);
+
+    if (!mounted) return;
+    context.read<InteractionBloc>().add(
+          ExplicitInteractionQueried(medA: m1, medB: m2),
+        );
+  }
+
+  String _extractPlainText(DrugInteraction interaction) {
+    final msg = interaction.aiMessage;
+    // JSON artefaktını temizle
+    try {
+      final decoded = jsonDecode(msg) as Map<String, dynamic>;
+      return decoded['summary'] as String? ?? msg;
+    } catch (_) {
+      return msg;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +128,14 @@ class _InteractionCheckScreenState extends State<InteractionCheckScreen> {
       ),
       body: BodyBelowGlassAppBar(
         child: BlocConsumer<InteractionBloc, InteractionState>(
-          listener: (context, state) {},
+          listener: (context, state) {
+            // voiceMode açıksa sonuç sesli oku
+            if (widget.voiceMode && state is InteractionResultLoaded) {
+              final text = _extractPlainText(state.interaction);
+              final level = state.interaction.warningLevel.label;
+              VoiceService.instance.speak('Etkileşim analizi: $level. $text');
+            }
+          },
           builder: (context, state) {
             return SingleChildScrollView(
               padding: const EdgeInsets.all(20),

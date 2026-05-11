@@ -12,7 +12,8 @@ part of 'user.dart';
 T _$identity<T>(T value) => value;
 
 final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
+  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
+);
 
 /// @nodoc
 mixin _$AppUser {
@@ -34,13 +35,14 @@ abstract class $AppUserCopyWith<$Res> {
   factory $AppUserCopyWith(AppUser value, $Res Function(AppUser) then) =
       _$AppUserCopyWithImpl<$Res, AppUser>;
   @useResult
-  $Res call(
-      {String uid,
-      String email,
-      String displayName,
-      NotificationPrefs notificationPrefs,
-      CaregiverContact? caregiverContact,
-      DateTime createdAt});
+  $Res call({
+    String uid,
+    String email,
+    String displayName,
+    NotificationPrefs notificationPrefs,
+    CaregiverContact? caregiverContact,
+    DateTime createdAt,
+  });
 
   $NotificationPrefsCopyWith<$Res> get notificationPrefs;
   $CaregiverContactCopyWith<$Res>? get caregiverContact;
@@ -68,32 +70,35 @@ class _$AppUserCopyWithImpl<$Res, $Val extends AppUser>
     Object? caregiverContact = freezed,
     Object? createdAt = null,
   }) {
-    return _then(_value.copyWith(
-      uid: null == uid
-          ? _value.uid
-          : uid // ignore: cast_nullable_to_non_nullable
-              as String,
-      email: null == email
-          ? _value.email
-          : email // ignore: cast_nullable_to_non_nullable
-              as String,
-      displayName: null == displayName
-          ? _value.displayName
-          : displayName // ignore: cast_nullable_to_non_nullable
-              as String,
-      notificationPrefs: null == notificationPrefs
-          ? _value.notificationPrefs
-          : notificationPrefs // ignore: cast_nullable_to_non_nullable
-              as NotificationPrefs,
-      caregiverContact: freezed == caregiverContact
-          ? _value.caregiverContact
-          : caregiverContact // ignore: cast_nullable_to_non_nullable
-              as CaregiverContact?,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            uid: null == uid
+                ? _value.uid
+                : uid // ignore: cast_nullable_to_non_nullable
+                      as String,
+            email: null == email
+                ? _value.email
+                : email // ignore: cast_nullable_to_non_nullable
+                      as String,
+            displayName: null == displayName
+                ? _value.displayName
+                : displayName // ignore: cast_nullable_to_non_nullable
+                      as String,
+            notificationPrefs: null == notificationPrefs
+                ? _value.notificationPrefs
+                : notificationPrefs // ignore: cast_nullable_to_non_nullable
+                      as NotificationPrefs,
+            caregiverContact: freezed == caregiverContact
+                ? _value.caregiverContact
+                : caregiverContact // ignore: cast_nullable_to_non_nullable
+                      as CaregiverContact?,
+            createdAt: null == createdAt
+                ? _value.createdAt
+                : createdAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime,
+          )
+          as $Val,
+    );
   }
 
   /// Create a copy of AppUser
@@ -124,17 +129,19 @@ class _$AppUserCopyWithImpl<$Res, $Val extends AppUser>
 /// @nodoc
 abstract class _$$AppUserImplCopyWith<$Res> implements $AppUserCopyWith<$Res> {
   factory _$$AppUserImplCopyWith(
-          _$AppUserImpl value, $Res Function(_$AppUserImpl) then) =
-      __$$AppUserImplCopyWithImpl<$Res>;
+    _$AppUserImpl value,
+    $Res Function(_$AppUserImpl) then,
+  ) = __$$AppUserImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call(
-      {String uid,
-      String email,
-      String displayName,
-      NotificationPrefs notificationPrefs,
-      CaregiverContact? caregiverContact,
-      DateTime createdAt});
+  $Res call({
+    String uid,
+    String email,
+    String displayName,
+    NotificationPrefs notificationPrefs,
+    CaregiverContact? caregiverContact,
+    DateTime createdAt,
+  });
 
   @override
   $NotificationPrefsCopyWith<$Res> get notificationPrefs;
@@ -147,8 +154,9 @@ class __$$AppUserImplCopyWithImpl<$Res>
     extends _$AppUserCopyWithImpl<$Res, _$AppUserImpl>
     implements _$$AppUserImplCopyWith<$Res> {
   __$$AppUserImplCopyWithImpl(
-      _$AppUserImpl _value, $Res Function(_$AppUserImpl) _then)
-      : super(_value, _then);
+    _$AppUserImpl _value,
+    $Res Function(_$AppUserImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of AppUser
   /// with the given fields replaced by the non-null parameter values.
@@ -162,45 +170,48 @@ class __$$AppUserImplCopyWithImpl<$Res>
     Object? caregiverContact = freezed,
     Object? createdAt = null,
   }) {
-    return _then(_$AppUserImpl(
-      uid: null == uid
-          ? _value.uid
-          : uid // ignore: cast_nullable_to_non_nullable
-              as String,
-      email: null == email
-          ? _value.email
-          : email // ignore: cast_nullable_to_non_nullable
-              as String,
-      displayName: null == displayName
-          ? _value.displayName
-          : displayName // ignore: cast_nullable_to_non_nullable
-              as String,
-      notificationPrefs: null == notificationPrefs
-          ? _value.notificationPrefs
-          : notificationPrefs // ignore: cast_nullable_to_non_nullable
-              as NotificationPrefs,
-      caregiverContact: freezed == caregiverContact
-          ? _value.caregiverContact
-          : caregiverContact // ignore: cast_nullable_to_non_nullable
-              as CaregiverContact?,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ));
+    return _then(
+      _$AppUserImpl(
+        uid: null == uid
+            ? _value.uid
+            : uid // ignore: cast_nullable_to_non_nullable
+                  as String,
+        email: null == email
+            ? _value.email
+            : email // ignore: cast_nullable_to_non_nullable
+                  as String,
+        displayName: null == displayName
+            ? _value.displayName
+            : displayName // ignore: cast_nullable_to_non_nullable
+                  as String,
+        notificationPrefs: null == notificationPrefs
+            ? _value.notificationPrefs
+            : notificationPrefs // ignore: cast_nullable_to_non_nullable
+                  as NotificationPrefs,
+        caregiverContact: freezed == caregiverContact
+            ? _value.caregiverContact
+            : caregiverContact // ignore: cast_nullable_to_non_nullable
+                  as CaregiverContact?,
+        createdAt: null == createdAt
+            ? _value.createdAt
+            : createdAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime,
+      ),
+    );
   }
 }
 
 /// @nodoc
 
 class _$AppUserImpl implements _AppUser {
-  const _$AppUserImpl(
-      {required this.uid,
-      required this.email,
-      required this.displayName,
-      required this.notificationPrefs,
-      this.caregiverContact,
-      required this.createdAt});
+  const _$AppUserImpl({
+    required this.uid,
+    required this.email,
+    required this.displayName,
+    required this.notificationPrefs,
+    this.caregiverContact,
+    required this.createdAt,
+  });
 
   @override
   final String uid;
@@ -238,8 +249,15 @@ class _$AppUserImpl implements _AppUser {
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, uid, email, displayName,
-      notificationPrefs, caregiverContact, createdAt);
+  int get hashCode => Object.hash(
+    runtimeType,
+    uid,
+    email,
+    displayName,
+    notificationPrefs,
+    caregiverContact,
+    createdAt,
+  );
 
   /// Create a copy of AppUser
   /// with the given fields replaced by the non-null parameter values.
@@ -251,13 +269,14 @@ class _$AppUserImpl implements _AppUser {
 }
 
 abstract class _AppUser implements AppUser {
-  const factory _AppUser(
-      {required final String uid,
-      required final String email,
-      required final String displayName,
-      required final NotificationPrefs notificationPrefs,
-      final CaregiverContact? caregiverContact,
-      required final DateTime createdAt}) = _$AppUserImpl;
+  const factory _AppUser({
+    required final String uid,
+    required final String email,
+    required final String displayName,
+    required final NotificationPrefs notificationPrefs,
+    final CaregiverContact? caregiverContact,
+    required final DateTime createdAt,
+  }) = _$AppUserImpl;
 
   @override
   String get uid;
@@ -300,15 +319,17 @@ mixin _$NotificationPrefs {
 /// @nodoc
 abstract class $NotificationPrefsCopyWith<$Res> {
   factory $NotificationPrefsCopyWith(
-          NotificationPrefs value, $Res Function(NotificationPrefs) then) =
-      _$NotificationPrefsCopyWithImpl<$Res, NotificationPrefs>;
+    NotificationPrefs value,
+    $Res Function(NotificationPrefs) then,
+  ) = _$NotificationPrefsCopyWithImpl<$Res, NotificationPrefs>;
   @useResult
-  $Res call(
-      {bool localEnabled,
-      bool fcmEnabled,
-      int defaultSnoozeMinutes,
-      String language,
-      double speechRate});
+  $Res call({
+    bool localEnabled,
+    bool fcmEnabled,
+    int defaultSnoozeMinutes,
+    String language,
+    double speechRate,
+  });
 }
 
 /// @nodoc
@@ -332,54 +353,60 @@ class _$NotificationPrefsCopyWithImpl<$Res, $Val extends NotificationPrefs>
     Object? language = null,
     Object? speechRate = null,
   }) {
-    return _then(_value.copyWith(
-      localEnabled: null == localEnabled
-          ? _value.localEnabled
-          : localEnabled // ignore: cast_nullable_to_non_nullable
-              as bool,
-      fcmEnabled: null == fcmEnabled
-          ? _value.fcmEnabled
-          : fcmEnabled // ignore: cast_nullable_to_non_nullable
-              as bool,
-      defaultSnoozeMinutes: null == defaultSnoozeMinutes
-          ? _value.defaultSnoozeMinutes
-          : defaultSnoozeMinutes // ignore: cast_nullable_to_non_nullable
-              as int,
-      language: null == language
-          ? _value.language
-          : language // ignore: cast_nullable_to_non_nullable
-              as String,
-      speechRate: null == speechRate
-          ? _value.speechRate
-          : speechRate // ignore: cast_nullable_to_non_nullable
-              as double,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            localEnabled: null == localEnabled
+                ? _value.localEnabled
+                : localEnabled // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            fcmEnabled: null == fcmEnabled
+                ? _value.fcmEnabled
+                : fcmEnabled // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            defaultSnoozeMinutes: null == defaultSnoozeMinutes
+                ? _value.defaultSnoozeMinutes
+                : defaultSnoozeMinutes // ignore: cast_nullable_to_non_nullable
+                      as int,
+            language: null == language
+                ? _value.language
+                : language // ignore: cast_nullable_to_non_nullable
+                      as String,
+            speechRate: null == speechRate
+                ? _value.speechRate
+                : speechRate // ignore: cast_nullable_to_non_nullable
+                      as double,
+          )
+          as $Val,
+    );
   }
 }
 
 /// @nodoc
 abstract class _$$NotificationPrefsImplCopyWith<$Res>
     implements $NotificationPrefsCopyWith<$Res> {
-  factory _$$NotificationPrefsImplCopyWith(_$NotificationPrefsImpl value,
-          $Res Function(_$NotificationPrefsImpl) then) =
-      __$$NotificationPrefsImplCopyWithImpl<$Res>;
+  factory _$$NotificationPrefsImplCopyWith(
+    _$NotificationPrefsImpl value,
+    $Res Function(_$NotificationPrefsImpl) then,
+  ) = __$$NotificationPrefsImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call(
-      {bool localEnabled,
-      bool fcmEnabled,
-      int defaultSnoozeMinutes,
-      String language,
-      double speechRate});
+  $Res call({
+    bool localEnabled,
+    bool fcmEnabled,
+    int defaultSnoozeMinutes,
+    String language,
+    double speechRate,
+  });
 }
 
 /// @nodoc
 class __$$NotificationPrefsImplCopyWithImpl<$Res>
     extends _$NotificationPrefsCopyWithImpl<$Res, _$NotificationPrefsImpl>
     implements _$$NotificationPrefsImplCopyWith<$Res> {
-  __$$NotificationPrefsImplCopyWithImpl(_$NotificationPrefsImpl _value,
-      $Res Function(_$NotificationPrefsImpl) _then)
-      : super(_value, _then);
+  __$$NotificationPrefsImplCopyWithImpl(
+    _$NotificationPrefsImpl _value,
+    $Res Function(_$NotificationPrefsImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of NotificationPrefs
   /// with the given fields replaced by the non-null parameter values.
@@ -392,40 +419,43 @@ class __$$NotificationPrefsImplCopyWithImpl<$Res>
     Object? language = null,
     Object? speechRate = null,
   }) {
-    return _then(_$NotificationPrefsImpl(
-      localEnabled: null == localEnabled
-          ? _value.localEnabled
-          : localEnabled // ignore: cast_nullable_to_non_nullable
-              as bool,
-      fcmEnabled: null == fcmEnabled
-          ? _value.fcmEnabled
-          : fcmEnabled // ignore: cast_nullable_to_non_nullable
-              as bool,
-      defaultSnoozeMinutes: null == defaultSnoozeMinutes
-          ? _value.defaultSnoozeMinutes
-          : defaultSnoozeMinutes // ignore: cast_nullable_to_non_nullable
-              as int,
-      language: null == language
-          ? _value.language
-          : language // ignore: cast_nullable_to_non_nullable
-              as String,
-      speechRate: null == speechRate
-          ? _value.speechRate
-          : speechRate // ignore: cast_nullable_to_non_nullable
-              as double,
-    ));
+    return _then(
+      _$NotificationPrefsImpl(
+        localEnabled: null == localEnabled
+            ? _value.localEnabled
+            : localEnabled // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        fcmEnabled: null == fcmEnabled
+            ? _value.fcmEnabled
+            : fcmEnabled // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        defaultSnoozeMinutes: null == defaultSnoozeMinutes
+            ? _value.defaultSnoozeMinutes
+            : defaultSnoozeMinutes // ignore: cast_nullable_to_non_nullable
+                  as int,
+        language: null == language
+            ? _value.language
+            : language // ignore: cast_nullable_to_non_nullable
+                  as String,
+        speechRate: null == speechRate
+            ? _value.speechRate
+            : speechRate // ignore: cast_nullable_to_non_nullable
+                  as double,
+      ),
+    );
   }
 }
 
 /// @nodoc
 
 class _$NotificationPrefsImpl implements _NotificationPrefs {
-  const _$NotificationPrefsImpl(
-      {this.localEnabled = true,
-      this.fcmEnabled = true,
-      this.defaultSnoozeMinutes = 10,
-      this.language = 'tr',
-      this.speechRate = 1.0});
+  const _$NotificationPrefsImpl({
+    this.localEnabled = true,
+    this.fcmEnabled = true,
+    this.defaultSnoozeMinutes = 10,
+    this.language = 'tr',
+    this.speechRate = 1.0,
+  });
 
   @override
   @JsonKey()
@@ -468,8 +498,14 @@ class _$NotificationPrefsImpl implements _NotificationPrefs {
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, localEnabled, fcmEnabled,
-      defaultSnoozeMinutes, language, speechRate);
+  int get hashCode => Object.hash(
+    runtimeType,
+    localEnabled,
+    fcmEnabled,
+    defaultSnoozeMinutes,
+    language,
+    speechRate,
+  );
 
   /// Create a copy of NotificationPrefs
   /// with the given fields replaced by the non-null parameter values.
@@ -478,16 +514,19 @@ class _$NotificationPrefsImpl implements _NotificationPrefs {
   @pragma('vm:prefer-inline')
   _$$NotificationPrefsImplCopyWith<_$NotificationPrefsImpl> get copyWith =>
       __$$NotificationPrefsImplCopyWithImpl<_$NotificationPrefsImpl>(
-          this, _$identity);
+        this,
+        _$identity,
+      );
 }
 
 abstract class _NotificationPrefs implements NotificationPrefs {
-  const factory _NotificationPrefs(
-      {final bool localEnabled,
-      final bool fcmEnabled,
-      final int defaultSnoozeMinutes,
-      final String language,
-      final double speechRate}) = _$NotificationPrefsImpl;
+  const factory _NotificationPrefs({
+    final bool localEnabled,
+    final bool fcmEnabled,
+    final int defaultSnoozeMinutes,
+    final String language,
+    final double speechRate,
+  }) = _$NotificationPrefsImpl;
 
   @override
   bool get localEnabled;
@@ -529,8 +568,9 @@ mixin _$CaregiverContact {
 /// @nodoc
 abstract class $CaregiverContactCopyWith<$Res> {
   factory $CaregiverContactCopyWith(
-          CaregiverContact value, $Res Function(CaregiverContact) then) =
-      _$CaregiverContactCopyWithImpl<$Res, CaregiverContact>;
+    CaregiverContact value,
+    $Res Function(CaregiverContact) then,
+  ) = _$CaregiverContactCopyWithImpl<$Res, CaregiverContact>;
   @useResult
   $Res call({String name, String? phone, String? email, bool consentGiven});
 }
@@ -555,33 +595,37 @@ class _$CaregiverContactCopyWithImpl<$Res, $Val extends CaregiverContact>
     Object? email = freezed,
     Object? consentGiven = null,
   }) {
-    return _then(_value.copyWith(
-      name: null == name
-          ? _value.name
-          : name // ignore: cast_nullable_to_non_nullable
-              as String,
-      phone: freezed == phone
-          ? _value.phone
-          : phone // ignore: cast_nullable_to_non_nullable
-              as String?,
-      email: freezed == email
-          ? _value.email
-          : email // ignore: cast_nullable_to_non_nullable
-              as String?,
-      consentGiven: null == consentGiven
-          ? _value.consentGiven
-          : consentGiven // ignore: cast_nullable_to_non_nullable
-              as bool,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            name: null == name
+                ? _value.name
+                : name // ignore: cast_nullable_to_non_nullable
+                      as String,
+            phone: freezed == phone
+                ? _value.phone
+                : phone // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            email: freezed == email
+                ? _value.email
+                : email // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            consentGiven: null == consentGiven
+                ? _value.consentGiven
+                : consentGiven // ignore: cast_nullable_to_non_nullable
+                      as bool,
+          )
+          as $Val,
+    );
   }
 }
 
 /// @nodoc
 abstract class _$$CaregiverContactImplCopyWith<$Res>
     implements $CaregiverContactCopyWith<$Res> {
-  factory _$$CaregiverContactImplCopyWith(_$CaregiverContactImpl value,
-          $Res Function(_$CaregiverContactImpl) then) =
-      __$$CaregiverContactImplCopyWithImpl<$Res>;
+  factory _$$CaregiverContactImplCopyWith(
+    _$CaregiverContactImpl value,
+    $Res Function(_$CaregiverContactImpl) then,
+  ) = __$$CaregiverContactImplCopyWithImpl<$Res>;
   @override
   @useResult
   $Res call({String name, String? phone, String? email, bool consentGiven});
@@ -591,9 +635,10 @@ abstract class _$$CaregiverContactImplCopyWith<$Res>
 class __$$CaregiverContactImplCopyWithImpl<$Res>
     extends _$CaregiverContactCopyWithImpl<$Res, _$CaregiverContactImpl>
     implements _$$CaregiverContactImplCopyWith<$Res> {
-  __$$CaregiverContactImplCopyWithImpl(_$CaregiverContactImpl _value,
-      $Res Function(_$CaregiverContactImpl) _then)
-      : super(_value, _then);
+  __$$CaregiverContactImplCopyWithImpl(
+    _$CaregiverContactImpl _value,
+    $Res Function(_$CaregiverContactImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of CaregiverContact
   /// with the given fields replaced by the non-null parameter values.
@@ -605,32 +650,38 @@ class __$$CaregiverContactImplCopyWithImpl<$Res>
     Object? email = freezed,
     Object? consentGiven = null,
   }) {
-    return _then(_$CaregiverContactImpl(
-      name: null == name
-          ? _value.name
-          : name // ignore: cast_nullable_to_non_nullable
-              as String,
-      phone: freezed == phone
-          ? _value.phone
-          : phone // ignore: cast_nullable_to_non_nullable
-              as String?,
-      email: freezed == email
-          ? _value.email
-          : email // ignore: cast_nullable_to_non_nullable
-              as String?,
-      consentGiven: null == consentGiven
-          ? _value.consentGiven
-          : consentGiven // ignore: cast_nullable_to_non_nullable
-              as bool,
-    ));
+    return _then(
+      _$CaregiverContactImpl(
+        name: null == name
+            ? _value.name
+            : name // ignore: cast_nullable_to_non_nullable
+                  as String,
+        phone: freezed == phone
+            ? _value.phone
+            : phone // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        email: freezed == email
+            ? _value.email
+            : email // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        consentGiven: null == consentGiven
+            ? _value.consentGiven
+            : consentGiven // ignore: cast_nullable_to_non_nullable
+                  as bool,
+      ),
+    );
   }
 }
 
 /// @nodoc
 
 class _$CaregiverContactImpl implements _CaregiverContact {
-  const _$CaregiverContactImpl(
-      {required this.name, this.phone, this.email, this.consentGiven = false});
+  const _$CaregiverContactImpl({
+    required this.name,
+    this.phone,
+    this.email,
+    this.consentGiven = false,
+  });
 
   @override
   final String name;
@@ -672,15 +723,18 @@ class _$CaregiverContactImpl implements _CaregiverContact {
   @pragma('vm:prefer-inline')
   _$$CaregiverContactImplCopyWith<_$CaregiverContactImpl> get copyWith =>
       __$$CaregiverContactImplCopyWithImpl<_$CaregiverContactImpl>(
-          this, _$identity);
+        this,
+        _$identity,
+      );
 }
 
 abstract class _CaregiverContact implements CaregiverContact {
-  const factory _CaregiverContact(
-      {required final String name,
-      final String? phone,
-      final String? email,
-      final bool consentGiven}) = _$CaregiverContactImpl;
+  const factory _CaregiverContact({
+    required final String name,
+    final String? phone,
+    final String? email,
+    final bool consentGiven,
+  }) = _$CaregiverContactImpl;
 
   @override
   String get name;

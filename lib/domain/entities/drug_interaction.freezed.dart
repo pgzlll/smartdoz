@@ -12,7 +12,8 @@ part of 'drug_interaction.dart';
 T _$identity<T>(T value) => value;
 
 final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
+  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
+);
 
 /// @nodoc
 mixin _$DrugInteraction {
@@ -36,17 +37,19 @@ mixin _$DrugInteraction {
 /// @nodoc
 abstract class $DrugInteractionCopyWith<$Res> {
   factory $DrugInteractionCopyWith(
-          DrugInteraction value, $Res Function(DrugInteraction) then) =
-      _$DrugInteractionCopyWithImpl<$Res, DrugInteraction>;
+    DrugInteraction value,
+    $Res Function(DrugInteraction) then,
+  ) = _$DrugInteractionCopyWithImpl<$Res, DrugInteraction>;
   @useResult
-  $Res call(
-      {String id,
-      List<String> medIds,
-      InteractionWarningLevel warningLevel,
-      String provider,
-      String aiMessage,
-      DateTime createdAt,
-      DateTime? expiresAt});
+  $Res call({
+    String id,
+    List<String> medIds,
+    InteractionWarningLevel warningLevel,
+    String provider,
+    String aiMessage,
+    DateTime createdAt,
+    DateTime? expiresAt,
+  });
 }
 
 /// @nodoc
@@ -72,55 +75,60 @@ class _$DrugInteractionCopyWithImpl<$Res, $Val extends DrugInteraction>
     Object? createdAt = null,
     Object? expiresAt = freezed,
   }) {
-    return _then(_value.copyWith(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      medIds: null == medIds
-          ? _value.medIds
-          : medIds // ignore: cast_nullable_to_non_nullable
-              as List<String>,
-      warningLevel: null == warningLevel
-          ? _value.warningLevel
-          : warningLevel // ignore: cast_nullable_to_non_nullable
-              as InteractionWarningLevel,
-      provider: null == provider
-          ? _value.provider
-          : provider // ignore: cast_nullable_to_non_nullable
-              as String,
-      aiMessage: null == aiMessage
-          ? _value.aiMessage
-          : aiMessage // ignore: cast_nullable_to_non_nullable
-              as String,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      expiresAt: freezed == expiresAt
-          ? _value.expiresAt
-          : expiresAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            medIds: null == medIds
+                ? _value.medIds
+                : medIds // ignore: cast_nullable_to_non_nullable
+                      as List<String>,
+            warningLevel: null == warningLevel
+                ? _value.warningLevel
+                : warningLevel // ignore: cast_nullable_to_non_nullable
+                      as InteractionWarningLevel,
+            provider: null == provider
+                ? _value.provider
+                : provider // ignore: cast_nullable_to_non_nullable
+                      as String,
+            aiMessage: null == aiMessage
+                ? _value.aiMessage
+                : aiMessage // ignore: cast_nullable_to_non_nullable
+                      as String,
+            createdAt: null == createdAt
+                ? _value.createdAt
+                : createdAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime,
+            expiresAt: freezed == expiresAt
+                ? _value.expiresAt
+                : expiresAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+          )
+          as $Val,
+    );
   }
 }
 
 /// @nodoc
 abstract class _$$DrugInteractionImplCopyWith<$Res>
     implements $DrugInteractionCopyWith<$Res> {
-  factory _$$DrugInteractionImplCopyWith(_$DrugInteractionImpl value,
-          $Res Function(_$DrugInteractionImpl) then) =
-      __$$DrugInteractionImplCopyWithImpl<$Res>;
+  factory _$$DrugInteractionImplCopyWith(
+    _$DrugInteractionImpl value,
+    $Res Function(_$DrugInteractionImpl) then,
+  ) = __$$DrugInteractionImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call(
-      {String id,
-      List<String> medIds,
-      InteractionWarningLevel warningLevel,
-      String provider,
-      String aiMessage,
-      DateTime createdAt,
-      DateTime? expiresAt});
+  $Res call({
+    String id,
+    List<String> medIds,
+    InteractionWarningLevel warningLevel,
+    String provider,
+    String aiMessage,
+    DateTime createdAt,
+    DateTime? expiresAt,
+  });
 }
 
 /// @nodoc
@@ -128,8 +136,9 @@ class __$$DrugInteractionImplCopyWithImpl<$Res>
     extends _$DrugInteractionCopyWithImpl<$Res, _$DrugInteractionImpl>
     implements _$$DrugInteractionImplCopyWith<$Res> {
   __$$DrugInteractionImplCopyWithImpl(
-      _$DrugInteractionImpl _value, $Res Function(_$DrugInteractionImpl) _then)
-      : super(_value, _then);
+    _$DrugInteractionImpl _value,
+    $Res Function(_$DrugInteractionImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of DrugInteraction
   /// with the given fields replaced by the non-null parameter values.
@@ -144,51 +153,53 @@ class __$$DrugInteractionImplCopyWithImpl<$Res>
     Object? createdAt = null,
     Object? expiresAt = freezed,
   }) {
-    return _then(_$DrugInteractionImpl(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      medIds: null == medIds
-          ? _value._medIds
-          : medIds // ignore: cast_nullable_to_non_nullable
-              as List<String>,
-      warningLevel: null == warningLevel
-          ? _value.warningLevel
-          : warningLevel // ignore: cast_nullable_to_non_nullable
-              as InteractionWarningLevel,
-      provider: null == provider
-          ? _value.provider
-          : provider // ignore: cast_nullable_to_non_nullable
-              as String,
-      aiMessage: null == aiMessage
-          ? _value.aiMessage
-          : aiMessage // ignore: cast_nullable_to_non_nullable
-              as String,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      expiresAt: freezed == expiresAt
-          ? _value.expiresAt
-          : expiresAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-    ));
+    return _then(
+      _$DrugInteractionImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        medIds: null == medIds
+            ? _value._medIds
+            : medIds // ignore: cast_nullable_to_non_nullable
+                  as List<String>,
+        warningLevel: null == warningLevel
+            ? _value.warningLevel
+            : warningLevel // ignore: cast_nullable_to_non_nullable
+                  as InteractionWarningLevel,
+        provider: null == provider
+            ? _value.provider
+            : provider // ignore: cast_nullable_to_non_nullable
+                  as String,
+        aiMessage: null == aiMessage
+            ? _value.aiMessage
+            : aiMessage // ignore: cast_nullable_to_non_nullable
+                  as String,
+        createdAt: null == createdAt
+            ? _value.createdAt
+            : createdAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime,
+        expiresAt: freezed == expiresAt
+            ? _value.expiresAt
+            : expiresAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+      ),
+    );
   }
 }
 
 /// @nodoc
 
 class _$DrugInteractionImpl implements _DrugInteraction {
-  const _$DrugInteractionImpl(
-      {required this.id,
-      required final List<String> medIds,
-      required this.warningLevel,
-      required this.provider,
-      required this.aiMessage,
-      required this.createdAt,
-      this.expiresAt})
-      : _medIds = medIds;
+  const _$DrugInteractionImpl({
+    required this.id,
+    required final List<String> medIds,
+    required this.warningLevel,
+    required this.provider,
+    required this.aiMessage,
+    required this.createdAt,
+    this.expiresAt,
+  }) : _medIds = medIds;
 
   @override
   final String id;
@@ -206,7 +217,7 @@ class _$DrugInteractionImpl implements _DrugInteraction {
   final String provider;
   @override
   final String aiMessage;
-// Zorunlu yasal uyarı içinde sarılmış mesaj
+  // Zorunlu yasal uyarı içinde sarılmış mesaj
   @override
   final DateTime createdAt;
   @override
@@ -238,14 +249,15 @@ class _$DrugInteractionImpl implements _DrugInteraction {
 
   @override
   int get hashCode => Object.hash(
-      runtimeType,
-      id,
-      const DeepCollectionEquality().hash(_medIds),
-      warningLevel,
-      provider,
-      aiMessage,
-      createdAt,
-      expiresAt);
+    runtimeType,
+    id,
+    const DeepCollectionEquality().hash(_medIds),
+    warningLevel,
+    provider,
+    aiMessage,
+    createdAt,
+    expiresAt,
+  );
 
   /// Create a copy of DrugInteraction
   /// with the given fields replaced by the non-null parameter values.
@@ -254,18 +266,21 @@ class _$DrugInteractionImpl implements _DrugInteraction {
   @pragma('vm:prefer-inline')
   _$$DrugInteractionImplCopyWith<_$DrugInteractionImpl> get copyWith =>
       __$$DrugInteractionImplCopyWithImpl<_$DrugInteractionImpl>(
-          this, _$identity);
+        this,
+        _$identity,
+      );
 }
 
 abstract class _DrugInteraction implements DrugInteraction {
-  const factory _DrugInteraction(
-      {required final String id,
-      required final List<String> medIds,
-      required final InteractionWarningLevel warningLevel,
-      required final String provider,
-      required final String aiMessage,
-      required final DateTime createdAt,
-      final DateTime? expiresAt}) = _$DrugInteractionImpl;
+  const factory _DrugInteraction({
+    required final String id,
+    required final List<String> medIds,
+    required final InteractionWarningLevel warningLevel,
+    required final String provider,
+    required final String aiMessage,
+    required final DateTime createdAt,
+    final DateTime? expiresAt,
+  }) = _$DrugInteractionImpl;
 
   @override
   String get id;

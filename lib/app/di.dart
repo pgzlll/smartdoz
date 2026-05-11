@@ -47,6 +47,8 @@ import '../services/notification/local_notification_service.dart';
 import '../services/notification/notification_scheduler.dart';
 import '../services/ocr/ml_kit_ocr_service.dart';
 import '../services/stock/stock_notification_service.dart';
+import '../services/voice/voice_service.dart';
+import '../presentation/voice/bloc/voice_bloc.dart';
 
 final sl = GetIt.instance;
 
@@ -216,6 +218,19 @@ Future<void> setupDependencies() async {
     () => AiSummaryBloc(
       getSummary: sl(),
       summarizeProspectus: sl(),
+    ),
+  );
+
+  // ── Voice Service + BLoC (Phase 8) ────────────────────────────────────────
+  sl.registerLazySingleton<VoiceService>(() => VoiceService.instance);
+  sl.registerFactory(
+    () => VoiceBloc(
+      voiceService: sl(),
+      reminderRepository: sl(),
+      medicationRepository: sl(),
+      decrementStock: sl(),
+      notificationService: sl(),
+      firebaseAuth: sl(),
     ),
   );
 }

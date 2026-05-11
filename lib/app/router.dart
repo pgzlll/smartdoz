@@ -19,6 +19,8 @@ import '../presentation/ocr/bloc/ocr_bloc.dart';
 import '../presentation/ocr/ocr_camera_screen.dart';
 import '../presentation/reminders/bloc/reminder_bloc.dart';
 import '../presentation/reminders/calendar_screen.dart';
+import '../presentation/voice/bloc/voice_bloc.dart';
+import '../presentation/voice/voice_assistant_screen.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -137,12 +139,32 @@ GoRouter createRouter(AuthBloc authBloc) {
       GoRoute(
         path: '/interactions',
         builder: (context, state) {
-          final medications = state.extra as List<Medication>? ?? [];
+          final extra = state.extra;
+          List<Medication> medications;
+          bool voiceMode = false;
+          if (extra is Map<String, dynamic>) {
+            medications = (extra['medications'] as List?)?.cast<Medication>() ?? [];
+            voiceMode = extra['voiceMode'] as bool? ?? false;
+          } else {
+            medications = extra as List<Medication>? ?? [];
+          }
           return BlocProvider(
             create: (_) => sl<InteractionBloc>(),
-            child: InteractionCheckScreen(medications: medications),
+            child: InteractionCheckScreen(
+              medications: medications,
+              voiceMode: voiceMode,
+            ),
           );
         },
+      ),
+
+      // ── Sesli Asistan (Phase 8) ───────────────────────────────────────────
+      GoRoute(
+        path: '/voice',
+        builder: (context, state) => BlocProvider(
+          create: (_) => sl<VoiceBloc>(),
+          child: const VoiceAssistantScreen(),
+        ),
       ),
 
       // ── AI Prospektüs Özeti (Phase 5) ─────────────────────────────────────
@@ -152,9 +174,16 @@ GoRouter createRouter(AuthBloc authBloc) {
           final args = state.extra as Map<String, dynamic>;
           final medication = args['medication'] as Medication;
           final uid = args['uid'] as String;
+          final voiceMode = args['voiceMode'] as bool? ?? false;
+          final autoScan = args['autoScan'] as bool? ?? false;
           return BlocProvider(
             create: (_) => sl<AiSummaryBloc>(),
-            child: AiSummaryScreen(medication: medication, uid: uid),
+            child: AiSummaryScreen(
+              medication: medication,
+              uid: uid,
+              voiceMode: voiceMode,
+              autoScan: autoScan,
+            ),
           );
         },
       ),

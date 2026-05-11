@@ -12,7 +12,8 @@ part of 'ai_summary.dart';
 T _$identity<T>(T value) => value;
 
 final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
+  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
+);
 
 /// @nodoc
 mixin _$AiSummary {
@@ -36,14 +37,15 @@ abstract class $AiSummaryCopyWith<$Res> {
   factory $AiSummaryCopyWith(AiSummary value, $Res Function(AiSummary) then) =
       _$AiSummaryCopyWithImpl<$Res, AiSummary>;
   @useResult
-  $Res call(
-      {String medId,
-      String uid,
-      String provider,
-      String summaryText,
-      String disclaimer,
-      DateTime createdAt,
-      DateTime? expiresAt});
+  $Res call({
+    String medId,
+    String uid,
+    String provider,
+    String summaryText,
+    String disclaimer,
+    DateTime createdAt,
+    DateTime? expiresAt,
+  });
 }
 
 /// @nodoc
@@ -69,36 +71,39 @@ class _$AiSummaryCopyWithImpl<$Res, $Val extends AiSummary>
     Object? createdAt = null,
     Object? expiresAt = freezed,
   }) {
-    return _then(_value.copyWith(
-      medId: null == medId
-          ? _value.medId
-          : medId // ignore: cast_nullable_to_non_nullable
-              as String,
-      uid: null == uid
-          ? _value.uid
-          : uid // ignore: cast_nullable_to_non_nullable
-              as String,
-      provider: null == provider
-          ? _value.provider
-          : provider // ignore: cast_nullable_to_non_nullable
-              as String,
-      summaryText: null == summaryText
-          ? _value.summaryText
-          : summaryText // ignore: cast_nullable_to_non_nullable
-              as String,
-      disclaimer: null == disclaimer
-          ? _value.disclaimer
-          : disclaimer // ignore: cast_nullable_to_non_nullable
-              as String,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      expiresAt: freezed == expiresAt
-          ? _value.expiresAt
-          : expiresAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            medId: null == medId
+                ? _value.medId
+                : medId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            uid: null == uid
+                ? _value.uid
+                : uid // ignore: cast_nullable_to_non_nullable
+                      as String,
+            provider: null == provider
+                ? _value.provider
+                : provider // ignore: cast_nullable_to_non_nullable
+                      as String,
+            summaryText: null == summaryText
+                ? _value.summaryText
+                : summaryText // ignore: cast_nullable_to_non_nullable
+                      as String,
+            disclaimer: null == disclaimer
+                ? _value.disclaimer
+                : disclaimer // ignore: cast_nullable_to_non_nullable
+                      as String,
+            createdAt: null == createdAt
+                ? _value.createdAt
+                : createdAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime,
+            expiresAt: freezed == expiresAt
+                ? _value.expiresAt
+                : expiresAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+          )
+          as $Val,
+    );
   }
 }
 
@@ -106,18 +111,20 @@ class _$AiSummaryCopyWithImpl<$Res, $Val extends AiSummary>
 abstract class _$$AiSummaryImplCopyWith<$Res>
     implements $AiSummaryCopyWith<$Res> {
   factory _$$AiSummaryImplCopyWith(
-          _$AiSummaryImpl value, $Res Function(_$AiSummaryImpl) then) =
-      __$$AiSummaryImplCopyWithImpl<$Res>;
+    _$AiSummaryImpl value,
+    $Res Function(_$AiSummaryImpl) then,
+  ) = __$$AiSummaryImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call(
-      {String medId,
-      String uid,
-      String provider,
-      String summaryText,
-      String disclaimer,
-      DateTime createdAt,
-      DateTime? expiresAt});
+  $Res call({
+    String medId,
+    String uid,
+    String provider,
+    String summaryText,
+    String disclaimer,
+    DateTime createdAt,
+    DateTime? expiresAt,
+  });
 }
 
 /// @nodoc
@@ -125,8 +132,9 @@ class __$$AiSummaryImplCopyWithImpl<$Res>
     extends _$AiSummaryCopyWithImpl<$Res, _$AiSummaryImpl>
     implements _$$AiSummaryImplCopyWith<$Res> {
   __$$AiSummaryImplCopyWithImpl(
-      _$AiSummaryImpl _value, $Res Function(_$AiSummaryImpl) _then)
-      : super(_value, _then);
+    _$AiSummaryImpl _value,
+    $Res Function(_$AiSummaryImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of AiSummary
   /// with the given fields replaced by the non-null parameter values.
@@ -141,50 +149,53 @@ class __$$AiSummaryImplCopyWithImpl<$Res>
     Object? createdAt = null,
     Object? expiresAt = freezed,
   }) {
-    return _then(_$AiSummaryImpl(
-      medId: null == medId
-          ? _value.medId
-          : medId // ignore: cast_nullable_to_non_nullable
-              as String,
-      uid: null == uid
-          ? _value.uid
-          : uid // ignore: cast_nullable_to_non_nullable
-              as String,
-      provider: null == provider
-          ? _value.provider
-          : provider // ignore: cast_nullable_to_non_nullable
-              as String,
-      summaryText: null == summaryText
-          ? _value.summaryText
-          : summaryText // ignore: cast_nullable_to_non_nullable
-              as String,
-      disclaimer: null == disclaimer
-          ? _value.disclaimer
-          : disclaimer // ignore: cast_nullable_to_non_nullable
-              as String,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      expiresAt: freezed == expiresAt
-          ? _value.expiresAt
-          : expiresAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-    ));
+    return _then(
+      _$AiSummaryImpl(
+        medId: null == medId
+            ? _value.medId
+            : medId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        uid: null == uid
+            ? _value.uid
+            : uid // ignore: cast_nullable_to_non_nullable
+                  as String,
+        provider: null == provider
+            ? _value.provider
+            : provider // ignore: cast_nullable_to_non_nullable
+                  as String,
+        summaryText: null == summaryText
+            ? _value.summaryText
+            : summaryText // ignore: cast_nullable_to_non_nullable
+                  as String,
+        disclaimer: null == disclaimer
+            ? _value.disclaimer
+            : disclaimer // ignore: cast_nullable_to_non_nullable
+                  as String,
+        createdAt: null == createdAt
+            ? _value.createdAt
+            : createdAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime,
+        expiresAt: freezed == expiresAt
+            ? _value.expiresAt
+            : expiresAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+      ),
+    );
   }
 }
 
 /// @nodoc
 
 class _$AiSummaryImpl implements _AiSummary {
-  const _$AiSummaryImpl(
-      {required this.medId,
-      required this.uid,
-      required this.provider,
-      required this.summaryText,
-      required this.disclaimer,
-      required this.createdAt,
-      this.expiresAt});
+  const _$AiSummaryImpl({
+    required this.medId,
+    required this.uid,
+    required this.provider,
+    required this.summaryText,
+    required this.disclaimer,
+    required this.createdAt,
+    this.expiresAt,
+  });
 
   @override
   final String medId;
@@ -226,8 +237,16 @@ class _$AiSummaryImpl implements _AiSummary {
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, medId, uid, provider,
-      summaryText, disclaimer, createdAt, expiresAt);
+  int get hashCode => Object.hash(
+    runtimeType,
+    medId,
+    uid,
+    provider,
+    summaryText,
+    disclaimer,
+    createdAt,
+    expiresAt,
+  );
 
   /// Create a copy of AiSummary
   /// with the given fields replaced by the non-null parameter values.
@@ -239,14 +258,15 @@ class _$AiSummaryImpl implements _AiSummary {
 }
 
 abstract class _AiSummary implements AiSummary {
-  const factory _AiSummary(
-      {required final String medId,
-      required final String uid,
-      required final String provider,
-      required final String summaryText,
-      required final String disclaimer,
-      required final DateTime createdAt,
-      final DateTime? expiresAt}) = _$AiSummaryImpl;
+  const factory _AiSummary({
+    required final String medId,
+    required final String uid,
+    required final String provider,
+    required final String summaryText,
+    required final String disclaimer,
+    required final DateTime createdAt,
+    final DateTime? expiresAt,
+  }) = _$AiSummaryImpl;
 
   @override
   String get medId;

@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../app/theme.dart';
 import '../../domain/entities/medication.dart';
+import '../../services/voice/voice_service.dart';
 import '../widgets/body_below_glass_app_bar.dart';
 import '../widgets/gradient_filled_button.dart';
 import '../widgets/smart_doz_app_bar.dart';
@@ -12,17 +13,22 @@ import 'bloc/ai_summary_bloc.dart';
 import 'bloc/ai_summary_event.dart';
 import 'bloc/ai_summary_state.dart';
 
-/// İlaç prospektüsü özetini Gemini Flash ile gösteren ekran.
-/// Önbellekte varsa doğrudan gösterir; yoksa CF'i çağırır.
+/// İlaç prospektüsü özetini Groq ile gösteren ekran.
+/// [autoScan] = true → kamera hemen açılır (sesli asistan navigasyonu).
+/// [voiceMode] = true → özet sesli okunur.
 class AiSummaryScreen extends StatefulWidget {
   const AiSummaryScreen({
     super.key,
     required this.medication,
     required this.uid,
+    this.autoScan = false,
+    this.voiceMode = false,
   });
 
   final Medication medication;
   final String uid;
+  final bool autoScan;
+  final bool voiceMode;
 
   @override
   State<AiSummaryScreen> createState() => _AiSummaryScreenState();
@@ -40,6 +46,12 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
             uid: widget.uid,
           ),
         );
+    // Sesli asistandan geliniyorsa kamerayı otomatik aç
+    if (widget.autoScan) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showProspectusScanInfo();
+      });
+    }
   }
 
   /// Kullanıcıya ne yapması gerektiğini açıklar, onay alır.
@@ -211,7 +223,19 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
         ),
       ),
       body: BodyBelowGlassAppBar(
-        child: BlocBuilder<AiSummaryBloc, AiSummaryState>(
+        child: BlocConsumer<AiSummaryBloc, AiSummaryState>(
+          listener: (context, state) {
+            if (widget.voiceMode && state is AiSummaryLoaded) {
+              // Başlık satırlarını filtrele; sade metin oku
+              final plain = state.summary.summaryText
+                  .replaceAll(RegExp(r'###[^#]+###'), '')
+                  .replaceAll(RegExp(r'[-*•]'), '')
+                  .replaceAll(RegExp(r'\n+'), '. ')
+                  .trim();
+              VoiceService.instance.speak(
+                  '${widget.medication.name} prospektüs özeti: $plain');
+            }
+          },
           builder: (context, state) {
             return switch (state) {
               AiSummaryLoading() => const Center(

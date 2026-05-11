@@ -12,7 +12,8 @@ part of 'reminder.dart';
 T _$identity<T>(T value) => value;
 
 final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
+  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
+);
 
 /// @nodoc
 mixin _$Reminder {
@@ -24,6 +25,9 @@ mixin _$Reminder {
       throw _privateConstructorUsedError; // denormalized — UI'da sorgu yapmadan gösterim
   String get dosage => throw _privateConstructorUsedError; // denormalized
   DateTime get plannedAt => throw _privateConstructorUsedError;
+
+  /// İlk planlanan doz saati (ertelemeden önce). Takvimde hem kayıt hem yeni saat gösterilir.
+  DateTime? get originalPlannedAt => throw _privateConstructorUsedError;
   ReminderStatus get status => throw _privateConstructorUsedError;
   DateTime? get sentAt => throw _privateConstructorUsedError;
   DateTime? get ackedAt => throw _privateConstructorUsedError;
@@ -43,20 +47,22 @@ abstract class $ReminderCopyWith<$Res> {
   factory $ReminderCopyWith(Reminder value, $Res Function(Reminder) then) =
       _$ReminderCopyWithImpl<$Res, Reminder>;
   @useResult
-  $Res call(
-      {String id,
-      String uid,
-      String medId,
-      String scheduleId,
-      String medicationName,
-      String dosage,
-      DateTime plannedAt,
-      ReminderStatus status,
-      DateTime? sentAt,
-      DateTime? ackedAt,
-      DateTime? snoozedUntil,
-      int snoozeCount,
-      DateTime? missedAt});
+  $Res call({
+    String id,
+    String uid,
+    String medId,
+    String scheduleId,
+    String medicationName,
+    String dosage,
+    DateTime plannedAt,
+    DateTime? originalPlannedAt,
+    ReminderStatus status,
+    DateTime? sentAt,
+    DateTime? ackedAt,
+    DateTime? snoozedUntil,
+    int snoozeCount,
+    DateTime? missedAt,
+  });
 }
 
 /// @nodoc
@@ -81,6 +87,7 @@ class _$ReminderCopyWithImpl<$Res, $Val extends Reminder>
     Object? medicationName = null,
     Object? dosage = null,
     Object? plannedAt = null,
+    Object? originalPlannedAt = freezed,
     Object? status = null,
     Object? sentAt = freezed,
     Object? ackedAt = freezed,
@@ -88,60 +95,67 @@ class _$ReminderCopyWithImpl<$Res, $Val extends Reminder>
     Object? snoozeCount = null,
     Object? missedAt = freezed,
   }) {
-    return _then(_value.copyWith(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      uid: null == uid
-          ? _value.uid
-          : uid // ignore: cast_nullable_to_non_nullable
-              as String,
-      medId: null == medId
-          ? _value.medId
-          : medId // ignore: cast_nullable_to_non_nullable
-              as String,
-      scheduleId: null == scheduleId
-          ? _value.scheduleId
-          : scheduleId // ignore: cast_nullable_to_non_nullable
-              as String,
-      medicationName: null == medicationName
-          ? _value.medicationName
-          : medicationName // ignore: cast_nullable_to_non_nullable
-              as String,
-      dosage: null == dosage
-          ? _value.dosage
-          : dosage // ignore: cast_nullable_to_non_nullable
-              as String,
-      plannedAt: null == plannedAt
-          ? _value.plannedAt
-          : plannedAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      status: null == status
-          ? _value.status
-          : status // ignore: cast_nullable_to_non_nullable
-              as ReminderStatus,
-      sentAt: freezed == sentAt
-          ? _value.sentAt
-          : sentAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      ackedAt: freezed == ackedAt
-          ? _value.ackedAt
-          : ackedAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      snoozedUntil: freezed == snoozedUntil
-          ? _value.snoozedUntil
-          : snoozedUntil // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      snoozeCount: null == snoozeCount
-          ? _value.snoozeCount
-          : snoozeCount // ignore: cast_nullable_to_non_nullable
-              as int,
-      missedAt: freezed == missedAt
-          ? _value.missedAt
-          : missedAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-    ) as $Val);
+    return _then(
+      _value.copyWith(
+            id: null == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            uid: null == uid
+                ? _value.uid
+                : uid // ignore: cast_nullable_to_non_nullable
+                      as String,
+            medId: null == medId
+                ? _value.medId
+                : medId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            scheduleId: null == scheduleId
+                ? _value.scheduleId
+                : scheduleId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            medicationName: null == medicationName
+                ? _value.medicationName
+                : medicationName // ignore: cast_nullable_to_non_nullable
+                      as String,
+            dosage: null == dosage
+                ? _value.dosage
+                : dosage // ignore: cast_nullable_to_non_nullable
+                      as String,
+            plannedAt: null == plannedAt
+                ? _value.plannedAt
+                : plannedAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime,
+            originalPlannedAt: freezed == originalPlannedAt
+                ? _value.originalPlannedAt
+                : originalPlannedAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            status: null == status
+                ? _value.status
+                : status // ignore: cast_nullable_to_non_nullable
+                      as ReminderStatus,
+            sentAt: freezed == sentAt
+                ? _value.sentAt
+                : sentAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            ackedAt: freezed == ackedAt
+                ? _value.ackedAt
+                : ackedAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            snoozedUntil: freezed == snoozedUntil
+                ? _value.snoozedUntil
+                : snoozedUntil // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            snoozeCount: null == snoozeCount
+                ? _value.snoozeCount
+                : snoozeCount // ignore: cast_nullable_to_non_nullable
+                      as int,
+            missedAt: freezed == missedAt
+                ? _value.missedAt
+                : missedAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+          )
+          as $Val,
+    );
   }
 }
 
@@ -149,24 +163,27 @@ class _$ReminderCopyWithImpl<$Res, $Val extends Reminder>
 abstract class _$$ReminderImplCopyWith<$Res>
     implements $ReminderCopyWith<$Res> {
   factory _$$ReminderImplCopyWith(
-          _$ReminderImpl value, $Res Function(_$ReminderImpl) then) =
-      __$$ReminderImplCopyWithImpl<$Res>;
+    _$ReminderImpl value,
+    $Res Function(_$ReminderImpl) then,
+  ) = __$$ReminderImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call(
-      {String id,
-      String uid,
-      String medId,
-      String scheduleId,
-      String medicationName,
-      String dosage,
-      DateTime plannedAt,
-      ReminderStatus status,
-      DateTime? sentAt,
-      DateTime? ackedAt,
-      DateTime? snoozedUntil,
-      int snoozeCount,
-      DateTime? missedAt});
+  $Res call({
+    String id,
+    String uid,
+    String medId,
+    String scheduleId,
+    String medicationName,
+    String dosage,
+    DateTime plannedAt,
+    DateTime? originalPlannedAt,
+    ReminderStatus status,
+    DateTime? sentAt,
+    DateTime? ackedAt,
+    DateTime? snoozedUntil,
+    int snoozeCount,
+    DateTime? missedAt,
+  });
 }
 
 /// @nodoc
@@ -174,8 +191,9 @@ class __$$ReminderImplCopyWithImpl<$Res>
     extends _$ReminderCopyWithImpl<$Res, _$ReminderImpl>
     implements _$$ReminderImplCopyWith<$Res> {
   __$$ReminderImplCopyWithImpl(
-      _$ReminderImpl _value, $Res Function(_$ReminderImpl) _then)
-      : super(_value, _then);
+    _$ReminderImpl _value,
+    $Res Function(_$ReminderImpl) _then,
+  ) : super(_value, _then);
 
   /// Create a copy of Reminder
   /// with the given fields replaced by the non-null parameter values.
@@ -189,6 +207,7 @@ class __$$ReminderImplCopyWithImpl<$Res>
     Object? medicationName = null,
     Object? dosage = null,
     Object? plannedAt = null,
+    Object? originalPlannedAt = freezed,
     Object? status = null,
     Object? sentAt = freezed,
     Object? ackedAt = freezed,
@@ -196,80 +215,88 @@ class __$$ReminderImplCopyWithImpl<$Res>
     Object? snoozeCount = null,
     Object? missedAt = freezed,
   }) {
-    return _then(_$ReminderImpl(
-      id: null == id
-          ? _value.id
-          : id // ignore: cast_nullable_to_non_nullable
-              as String,
-      uid: null == uid
-          ? _value.uid
-          : uid // ignore: cast_nullable_to_non_nullable
-              as String,
-      medId: null == medId
-          ? _value.medId
-          : medId // ignore: cast_nullable_to_non_nullable
-              as String,
-      scheduleId: null == scheduleId
-          ? _value.scheduleId
-          : scheduleId // ignore: cast_nullable_to_non_nullable
-              as String,
-      medicationName: null == medicationName
-          ? _value.medicationName
-          : medicationName // ignore: cast_nullable_to_non_nullable
-              as String,
-      dosage: null == dosage
-          ? _value.dosage
-          : dosage // ignore: cast_nullable_to_non_nullable
-              as String,
-      plannedAt: null == plannedAt
-          ? _value.plannedAt
-          : plannedAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      status: null == status
-          ? _value.status
-          : status // ignore: cast_nullable_to_non_nullable
-              as ReminderStatus,
-      sentAt: freezed == sentAt
-          ? _value.sentAt
-          : sentAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      ackedAt: freezed == ackedAt
-          ? _value.ackedAt
-          : ackedAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      snoozedUntil: freezed == snoozedUntil
-          ? _value.snoozedUntil
-          : snoozedUntil // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      snoozeCount: null == snoozeCount
-          ? _value.snoozeCount
-          : snoozeCount // ignore: cast_nullable_to_non_nullable
-              as int,
-      missedAt: freezed == missedAt
-          ? _value.missedAt
-          : missedAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-    ));
+    return _then(
+      _$ReminderImpl(
+        id: null == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        uid: null == uid
+            ? _value.uid
+            : uid // ignore: cast_nullable_to_non_nullable
+                  as String,
+        medId: null == medId
+            ? _value.medId
+            : medId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        scheduleId: null == scheduleId
+            ? _value.scheduleId
+            : scheduleId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        medicationName: null == medicationName
+            ? _value.medicationName
+            : medicationName // ignore: cast_nullable_to_non_nullable
+                  as String,
+        dosage: null == dosage
+            ? _value.dosage
+            : dosage // ignore: cast_nullable_to_non_nullable
+                  as String,
+        plannedAt: null == plannedAt
+            ? _value.plannedAt
+            : plannedAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime,
+        originalPlannedAt: freezed == originalPlannedAt
+            ? _value.originalPlannedAt
+            : originalPlannedAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        status: null == status
+            ? _value.status
+            : status // ignore: cast_nullable_to_non_nullable
+                  as ReminderStatus,
+        sentAt: freezed == sentAt
+            ? _value.sentAt
+            : sentAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        ackedAt: freezed == ackedAt
+            ? _value.ackedAt
+            : ackedAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        snoozedUntil: freezed == snoozedUntil
+            ? _value.snoozedUntil
+            : snoozedUntil // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        snoozeCount: null == snoozeCount
+            ? _value.snoozeCount
+            : snoozeCount // ignore: cast_nullable_to_non_nullable
+                  as int,
+        missedAt: freezed == missedAt
+            ? _value.missedAt
+            : missedAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+      ),
+    );
   }
 }
 
 /// @nodoc
 
 class _$ReminderImpl implements _Reminder {
-  const _$ReminderImpl(
-      {required this.id,
-      required this.uid,
-      required this.medId,
-      required this.scheduleId,
-      required this.medicationName,
-      required this.dosage,
-      required this.plannedAt,
-      required this.status,
-      this.sentAt,
-      this.ackedAt,
-      this.snoozedUntil,
-      this.snoozeCount = 0,
-      this.missedAt});
+  const _$ReminderImpl({
+    required this.id,
+    required this.uid,
+    required this.medId,
+    required this.scheduleId,
+    required this.medicationName,
+    required this.dosage,
+    required this.plannedAt,
+    this.originalPlannedAt,
+    required this.status,
+    this.sentAt,
+    this.ackedAt,
+    this.snoozedUntil,
+    this.snoozeCount = 0,
+    this.missedAt,
+  });
 
   @override
   final String id;
@@ -281,12 +308,16 @@ class _$ReminderImpl implements _Reminder {
   final String scheduleId;
   @override
   final String medicationName;
-// denormalized — UI'da sorgu yapmadan gösterim
+  // denormalized — UI'da sorgu yapmadan gösterim
   @override
   final String dosage;
-// denormalized
+  // denormalized
   @override
   final DateTime plannedAt;
+
+  /// İlk planlanan doz saati (ertelemeden önce). Takvimde hem kayıt hem yeni saat gösterilir.
+  @override
+  final DateTime? originalPlannedAt;
   @override
   final ReminderStatus status;
   @override
@@ -303,7 +334,7 @@ class _$ReminderImpl implements _Reminder {
 
   @override
   String toString() {
-    return 'Reminder(id: $id, uid: $uid, medId: $medId, scheduleId: $scheduleId, medicationName: $medicationName, dosage: $dosage, plannedAt: $plannedAt, status: $status, sentAt: $sentAt, ackedAt: $ackedAt, snoozedUntil: $snoozedUntil, snoozeCount: $snoozeCount, missedAt: $missedAt)';
+    return 'Reminder(id: $id, uid: $uid, medId: $medId, scheduleId: $scheduleId, medicationName: $medicationName, dosage: $dosage, plannedAt: $plannedAt, originalPlannedAt: $originalPlannedAt, status: $status, sentAt: $sentAt, ackedAt: $ackedAt, snoozedUntil: $snoozedUntil, snoozeCount: $snoozeCount, missedAt: $missedAt)';
   }
 
   @override
@@ -321,6 +352,8 @@ class _$ReminderImpl implements _Reminder {
             (identical(other.dosage, dosage) || other.dosage == dosage) &&
             (identical(other.plannedAt, plannedAt) ||
                 other.plannedAt == plannedAt) &&
+            (identical(other.originalPlannedAt, originalPlannedAt) ||
+                other.originalPlannedAt == originalPlannedAt) &&
             (identical(other.status, status) || other.status == status) &&
             (identical(other.sentAt, sentAt) || other.sentAt == sentAt) &&
             (identical(other.ackedAt, ackedAt) || other.ackedAt == ackedAt) &&
@@ -334,20 +367,22 @@ class _$ReminderImpl implements _Reminder {
 
   @override
   int get hashCode => Object.hash(
-      runtimeType,
-      id,
-      uid,
-      medId,
-      scheduleId,
-      medicationName,
-      dosage,
-      plannedAt,
-      status,
-      sentAt,
-      ackedAt,
-      snoozedUntil,
-      snoozeCount,
-      missedAt);
+    runtimeType,
+    id,
+    uid,
+    medId,
+    scheduleId,
+    medicationName,
+    dosage,
+    plannedAt,
+    originalPlannedAt,
+    status,
+    sentAt,
+    ackedAt,
+    snoozedUntil,
+    snoozeCount,
+    missedAt,
+  );
 
   /// Create a copy of Reminder
   /// with the given fields replaced by the non-null parameter values.
@@ -359,20 +394,22 @@ class _$ReminderImpl implements _Reminder {
 }
 
 abstract class _Reminder implements Reminder {
-  const factory _Reminder(
-      {required final String id,
-      required final String uid,
-      required final String medId,
-      required final String scheduleId,
-      required final String medicationName,
-      required final String dosage,
-      required final DateTime plannedAt,
-      required final ReminderStatus status,
-      final DateTime? sentAt,
-      final DateTime? ackedAt,
-      final DateTime? snoozedUntil,
-      final int snoozeCount,
-      final DateTime? missedAt}) = _$ReminderImpl;
+  const factory _Reminder({
+    required final String id,
+    required final String uid,
+    required final String medId,
+    required final String scheduleId,
+    required final String medicationName,
+    required final String dosage,
+    required final DateTime plannedAt,
+    final DateTime? originalPlannedAt,
+    required final ReminderStatus status,
+    final DateTime? sentAt,
+    final DateTime? ackedAt,
+    final DateTime? snoozedUntil,
+    final int snoozeCount,
+    final DateTime? missedAt,
+  }) = _$ReminderImpl;
 
   @override
   String get id;
@@ -388,6 +425,10 @@ abstract class _Reminder implements Reminder {
   String get dosage; // denormalized
   @override
   DateTime get plannedAt;
+
+  /// İlk planlanan doz saati (ertelemeden önce). Takvimde hem kayıt hem yeni saat gösterilir.
+  @override
+  DateTime? get originalPlannedAt;
   @override
   ReminderStatus get status;
   @override

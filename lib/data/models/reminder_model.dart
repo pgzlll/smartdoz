@@ -11,6 +11,7 @@ class ReminderModel {
     required this.medicationName,
     required this.dosage,
     required this.plannedAt,
+    this.originalPlannedAt,
     required this.status,
     this.sentAt,
     this.ackedAt,
@@ -26,6 +27,7 @@ class ReminderModel {
   final String medicationName;
   final String dosage;
   final DateTime plannedAt;
+  final DateTime? originalPlannedAt;
   final String status;
   final DateTime? sentAt;
   final DateTime? ackedAt;
@@ -44,6 +46,9 @@ class ReminderModel {
       medicationName: d['medicationName'] as String? ?? '',
       dosage: d['dosage'] as String? ?? '',
       plannedAt: (d['plannedAt'] as Timestamp).toDate(),
+      originalPlannedAt: d['originalPlannedAt'] != null
+          ? (d['originalPlannedAt'] as Timestamp).toDate()
+          : null,
       status: d['status'] as String? ?? 'pending',
       sentAt: d['sentAt'] != null
           ? (d['sentAt'] as Timestamp).toDate()
@@ -68,6 +73,8 @@ class ReminderModel {
         'medicationName': medicationName,
         'dosage': dosage,
         'plannedAt': Timestamp.fromDate(plannedAt),
+        if (originalPlannedAt != null)
+          'originalPlannedAt': Timestamp.fromDate(originalPlannedAt!),
         'status': status,
         'sentAt': sentAt != null ? Timestamp.fromDate(sentAt!) : null,
         'ackedAt': ackedAt != null ? Timestamp.fromDate(ackedAt!) : null,
@@ -86,6 +93,7 @@ class ReminderModel {
         medicationName: medicationName,
         dosage: dosage,
         plannedAt: plannedAt,
+        originalPlannedAt: originalPlannedAt,
         status: _parseStatus(status),
         sentAt: sentAt,
         ackedAt: ackedAt,
@@ -102,6 +110,7 @@ class ReminderModel {
         medicationName: r.medicationName,
         dosage: r.dosage,
         plannedAt: r.plannedAt,
+        originalPlannedAt: r.originalPlannedAt,
         status: r.status.name,
         sentAt: r.sentAt,
         ackedAt: r.ackedAt,

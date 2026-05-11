@@ -61,6 +61,7 @@ class NotificationScheduler {
               medicationName: medication.name,
               dosage: medication.dosage,
               plannedAt: dt,
+              originalPlannedAt: dt,
               status: ReminderStatus.pending,
             ))
         .toList();
