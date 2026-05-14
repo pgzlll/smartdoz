@@ -1,4 +1,5 @@
-import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,8 @@ import '../app/di.dart';
 import '../domain/entities/medication.dart';
 import '../presentation/ai_summary/ai_summary_screen.dart';
 import '../presentation/ai_summary/bloc/ai_summary_bloc.dart';
+import '../presentation/analytics/adherence_dashboard_screen.dart';
+import '../presentation/analytics/bloc/analytics_cubit.dart';
 import '../presentation/auth/bloc/auth_bloc.dart';
 import '../presentation/auth/login_screen.dart';
 import '../presentation/auth/register_screen.dart';
@@ -18,6 +21,7 @@ import '../presentation/medications/medication_list_screen.dart';
 import '../presentation/ocr/bloc/ocr_bloc.dart';
 import '../presentation/ocr/ocr_camera_screen.dart';
 import '../presentation/reminders/bloc/reminder_bloc.dart';
+
 import '../presentation/reminders/calendar_screen.dart';
 import '../presentation/voice/bloc/voice_bloc.dart';
 import '../presentation/voice/voice_assistant_screen.dart';
@@ -37,7 +41,8 @@ GoRouter createRouter(AuthBloc authBloc) {
     redirect: (context, state) {
       final authState = authBloc.state;
       final isOnSplash = state.matchedLocation == '/splash';
-      final isOnAuth = state.matchedLocation == '/login' ||
+      final isOnAuth =
+          state.matchedLocation == '/login' ||
           state.matchedLocation == '/register';
 
       if (authState is AuthInitial || authState is AuthLoading) {
@@ -52,18 +57,9 @@ GoRouter createRouter(AuthBloc authBloc) {
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/splash',
-        builder: (_, __) => const SplashScreen(),
-      ),
-      GoRoute(
-        path: '/login',
-        builder: (_, __) => const LoginScreen(),
-      ),
-      GoRoute(
-        path: '/register',
-        builder: (_, __) => const RegisterScreen(),
-      ),
+      GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
+      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
 
       // ── Home ───────────────────────────────────────────────────────────────
       GoRoute(
@@ -112,12 +108,9 @@ GoRouter createRouter(AuthBloc authBloc) {
       GoRoute(
         path: '/reminders',
         builder: (context, state) {
-          // Firebase'den giriş yapmış kullanıcının ID'sini alıyoruz
-          final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-          
-          // ÇÖZÜM BURADA: Eksik olan BlocProvider sarmalamasını ekledik!
+          final uid = (authBloc.state as AuthAuthenticated).user.uid;
           return BlocProvider(
-            create: (_) => sl<ReminderBloc>(), 
+            create: (_) => sl<ReminderBloc>(),
             child: CalendarScreen(uid: uid),
           );
         },
@@ -143,7 +136,8 @@ GoRouter createRouter(AuthBloc authBloc) {
           List<Medication> medications;
           bool voiceMode = false;
           if (extra is Map<String, dynamic>) {
-            medications = (extra['medications'] as List?)?.cast<Medication>() ?? [];
+            medications =
+                (extra['medications'] as List?)?.cast<Medication>() ?? [];
             voiceMode = extra['voiceMode'] as bool? ?? false;
           } else {
             medications = extra as List<Medication>? ?? [];
@@ -187,6 +181,18 @@ GoRouter createRouter(AuthBloc authBloc) {
           );
         },
       ),
+
+      // ── Analytics Dashboard (Phase 7) ─────────────────────────────────────
+      GoRoute(
+        path: '/analytics',
+        builder: (context, state) {
+          final uid = (authBloc.state as AuthAuthenticated).user.uid;
+          return BlocProvider(
+            create: (_) => sl<AnalyticsCubit>(),
+            child: AdherenceDashboardScreen(uid: uid),
+          );
+        },
+      ),
     ],
   );
 }
@@ -196,7 +202,7 @@ class GoRouterAuthNotifier extends ChangeNotifier {
     _subscription = authBloc.stream.listen((_) => notifyListeners());
   }
 
-  late final _subscription;
+  late final StreamSubscription _subscription;
 
   @override
   void dispose() {

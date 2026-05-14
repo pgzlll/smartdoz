@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme.dart';
 import '../../domain/entities/medication.dart';
 import '../auth/bloc/auth_bloc.dart';
+import '../widgets/blurred_moving_orbs.dart';
 import '../widgets/body_below_glass_app_bar.dart';
+import '../widgets/lottie_loading.dart';
 import '../widgets/smart_doz_app_bar.dart';
 import 'bloc/medication_bloc.dart';
 
@@ -23,6 +25,11 @@ class MedicationListScreen extends StatelessWidget {
             icon: const Icon(Icons.calendar_month_outlined),
             tooltip: 'Hatırlatıcılar',
             onPressed: () => context.push('/reminders'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.insights_outlined),
+            tooltip: 'Uyum Analitiği',
+            onPressed: () => context.push('/analytics'),
           ),
           // Koşul 3: Etkileşim kontrolü
           BlocBuilder<MedicationBloc, MedicationState>(
@@ -59,7 +66,7 @@ class MedicationListScreen extends StatelessWidget {
               gradient: AppTheme.fabGradient,
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.primaryColor.withOpacity(0.35),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.35),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -83,7 +90,7 @@ class MedicationListScreen extends StatelessWidget {
               gradient: AppTheme.fabGradient,
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.primaryColor.withOpacity(0.35),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.35),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -102,7 +109,10 @@ class MedicationListScreen extends StatelessWidget {
         ],
       ),
       body: BodyBelowGlassAppBar(
-        child: BlocConsumer<MedicationBloc, MedicationState>(
+        child: Stack(
+          children: [
+            const IgnorePointer(child: BlurredMovingOrbs()),
+            BlocConsumer<MedicationBloc, MedicationState>(
         listener: (context, state) {
           if (state is MedicationActionSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -123,7 +133,9 @@ class MedicationListScreen extends StatelessWidget {
         },
         builder: (context, state) {
           if (state is MedicationLoading || state is MedicationInitial) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: LottieLoading(message: 'İlaçlar yükleniyor...'),
+            );
           }
 
           final medications = switch (state) {
@@ -161,6 +173,8 @@ class MedicationListScreen extends StatelessWidget {
           );
         },
       ),
+          ],
+        ),
       ),
     );
   }
