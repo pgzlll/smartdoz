@@ -31,6 +31,16 @@ class MedicationListScreen extends StatelessWidget {
             tooltip: 'Uyum Analitiği',
             onPressed: () => context.push('/analytics'),
           ),
+          IconButton(
+            icon: const Icon(Icons.notifications_outlined),
+            tooltip: 'Bildirim Ayarları',
+            onPressed: () => context.push('/settings/notifications'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.family_restroom_outlined),
+            tooltip: 'Bakıcı Bildirimleri',
+            onPressed: () => context.push('/caregiver/inbox'),
+          ),
           // Koşul 3: Etkileşim kontrolü
           BlocBuilder<MedicationBloc, MedicationState>(
             builder: (context, state) {

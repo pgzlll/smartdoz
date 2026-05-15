@@ -2,7 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/entities/medication.dart';
 import '../../domain/entities/reminder.dart';
+import '../../domain/repositories/auth_repository.dart';
 import '../../domain/repositories/reminder_repository.dart';
+import '../../domain/ports/missed_check_port.dart';
 import '../../utils/constants/firestore_paths.dart';
 import '../../utils/rrule/rrule_generator.dart';
 import 'local_notification_service.dart';
@@ -14,13 +16,19 @@ class NotificationScheduler {
     required ReminderRepository reminderRepository,
     required LocalNotificationService notificationService,
     required FirebaseFirestore firestore,
+    required AuthRepository authRepository,
+    required MissedCheckPort missedCheckScheduler,
   })  : _reminderRepo = reminderRepository,
         _notifService = notificationService,
-        _firestore = firestore;
+        _firestore = firestore,
+        _authRepo = authRepository,
+        _missedScheduler = missedCheckScheduler;
 
   final ReminderRepository _reminderRepo;
   final LocalNotificationService _notifService;
   final FirebaseFirestore _firestore;
+  final AuthRepository _authRepo;
+  final MissedCheckPort _missedScheduler;
 
   // ── Yeni İlaç İçin Reminder Oluştur ───────────────────────────────────────
 
@@ -71,6 +79,7 @@ class NotificationScheduler {
 
     // OS'a zamanla
     await _notifService.scheduleAll(reminders);
+    await _scheduleMissedChecks(reminders);
   }
 
   // ── İlaç Güncellenince Eski Reminder'ları Sil, Yenilerini Oluştur ─────────
@@ -106,6 +115,13 @@ class NotificationScheduler {
       status: ReminderStatus.pending,
     );
     await _notifService.scheduleReminder(rescheduled);
+    final user = await _authRepo.getCurrentUser();
+    if (user != null) {
+      await _missedScheduler.scheduleForReminder(
+        rescheduled,
+        user.notificationPrefs,
+      );
+    }
   }
 
   // ── İlaç Silinince Tüm Reminder'ları Temizle ──────────────────────────────
@@ -125,6 +141,7 @@ class NotificationScheduler {
       for (final doc in chunk) {
         batch.delete(doc.reference);
         await _notifService.cancelReminder(doc.id);
+        await _missedScheduler.cancelForReminder(doc.id);
       }
       await batch.commit();
     }
@@ -157,9 +174,16 @@ class NotificationScheduler {
       for (final doc in chunk) {
         batch.delete(doc.reference);
         await _notifService.cancelReminder(doc.id);
+        await _missedScheduler.cancelForReminder(doc.id);
       }
       await batch.commit();
     }
+  }
+
+  Future<void> _scheduleMissedChecks(List<Reminder> reminders) async {
+    final user = await _authRepo.getCurrentUser();
+    if (user == null) return;
+    await _missedScheduler.scheduleAll(reminders, user.notificationPrefs);
   }
 
   /// Saatleri ve Dakikaları Dinamik Olarak Alan RRULE Oluşturucu

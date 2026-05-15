@@ -54,6 +54,7 @@ dependencies:
   # Local Cache
   hive_flutter: ^1.1.0
   shared_preferences: ^2.3.2
+  workmanager: ^0.9.0
 
   # Functional Error Handling (Either / Failure)
   dartz: ^0.10.1

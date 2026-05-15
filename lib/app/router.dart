@@ -25,6 +25,8 @@ import '../presentation/reminders/bloc/reminder_bloc.dart';
 import '../presentation/reminders/calendar_screen.dart';
 import '../presentation/voice/bloc/voice_bloc.dart';
 import '../presentation/voice/voice_assistant_screen.dart';
+import '../presentation/settings/notification_preferences_screen.dart';
+import '../presentation/caregiver/caregiver_inbox_screen.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -180,6 +182,16 @@ GoRouter createRouter(AuthBloc authBloc) {
             ),
           );
         },
+      ),
+
+      // ── Bildirim / Bakıcı Ayarları (Phase 6) ──────────────────────────────
+      GoRoute(
+        path: '/settings/notifications',
+        builder: (context, state) => const NotificationPreferencesScreen(),
+      ),
+      GoRoute(
+        path: '/caregiver/inbox',
+        builder: (context, state) => const CaregiverInboxScreen(),
       ),
 
       // ── Analytics Dashboard (Phase 7) ─────────────────────────────────────

@@ -11,6 +11,7 @@ abstract final class FirestorePaths {
   static const String analyticsDaily = 'analyticsDaily';
   static const String personalizationParams = 'personalizationParams';
   static const String escalationEvents = 'escalationEvents';
+  static const String caregiverLinks = 'caregiverLinks';
   static const String fcmTokens = 'fcm_tokens';
 
   // Phase 5 — AI / Interaction

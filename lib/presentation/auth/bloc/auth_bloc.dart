@@ -30,7 +30,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthForgotPasswordRequested>(_onForgotPassword);
     on<AuthRegisterRequested>(_onRegister);
     on<AuthSignOutRequested>(_onSignOut);
-   
+    on<AuthProfileUpdated>(_onProfileUpdated);
   }
 
   final SignInUseCase _signIn;
@@ -132,5 +132,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } catch (e) {
       emit(const AuthFailureState('Sıfırlama e-postası gönderilemedi.'));
     }
+  }
+
+  void _onProfileUpdated(
+      AuthProfileUpdated event, Emitter<AuthState> emit) {
+    emit(AuthAuthenticated(event.user));
   }
 }
