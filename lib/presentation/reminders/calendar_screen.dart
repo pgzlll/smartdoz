@@ -74,13 +74,27 @@ class _CalendarScreenState extends State<CalendarScreen> {
             Expanded(
               child: BlocConsumer<ReminderBloc, ReminderState>(
                 listener: (context, state) {
-                  if (state is ReminderActionSuccess) {
+                  if (state is ReminderLoaded && state.successMessage != null) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(state.message),
+                        content: Text(state.successMessage!),
                         backgroundColor: const Color(0xFF059669),
                       ),
                     );
+                    context
+                        .read<ReminderBloc>()
+                        .add(const ReminderSnackbarConsumed());
+                  }
+                  if (state is ReminderLoaded && state.errorMessage != null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(state.errorMessage!),
+                        backgroundColor: scheme.error,
+                      ),
+                    );
+                    context
+                        .read<ReminderBloc>()
+                        .add(const ReminderSnackbarConsumed());
                   }
                   if (state is ReminderError) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -98,10 +112,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     );
                   }
 
-                  final reminders = switch (state) {
-                    ReminderLoaded(:final reminders) => reminders,
-                    _ => <Reminder>[],
-                  };
+                  if (state is ReminderError) {
+                    return Center(child: Text(state.message));
+                  }
+
+                  final reminders = state is ReminderLoaded
+                      ? state.reminders
+                      : <Reminder>[];
 
                   if (reminders.isEmpty) {
                     return Center(

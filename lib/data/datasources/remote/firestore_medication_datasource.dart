@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../utils/constants/firestore_paths.dart';
+import '../../../utils/rrule/rrule_string_builder.dart';
 import '../../models/medication_model.dart';
 
 class FirestoreMedicationDatasource {
@@ -14,6 +15,9 @@ class FirestoreMedicationDatasource {
 
   CollectionReference<Map<String, dynamic>> get _schedulesRef =>
       _firestore.collection(FirestorePaths.schedules);
+
+  CollectionReference<Map<String, dynamic>> get _remindersRef =>
+      _firestore.collection(FirestorePaths.reminders);
 
   /// Kullanıcının ilaçlarını gerçek zamanlı dinler.
   Stream<List<MedicationModel>> watchMedications(String uid) {
@@ -75,6 +79,7 @@ class FirestoreMedicationDatasource {
     // Bu alanlar yalnızca DecrementStockUseCase tarafından yönetilir.
     // İlaç düzenleme işlemi stok sayacını asla sıfırlamamalı.
     batch.update(_medsRef.doc(model.id), {
+      'uid': model.uid,
       'name': model.name,
       'dosage': model.dosage,
       'frequency': model.frequency,
@@ -90,14 +95,30 @@ class FirestoreMedicationDatasource {
     });
 
     // schedules/ dokümanını da güncelle
-    final schedules =
-        await _schedulesRef.where('medId', isEqualTo: model.id).get();
-    for (final doc in schedules.docs) {
-      batch.update(doc.reference, {
+    final schedules = await _schedulesRef
+        .where('uid', isEqualTo: model.uid)
+        .where('medId', isEqualTo: model.id)
+        .get();
+    if (schedules.docs.isEmpty) {
+      final scheduleRef = _schedulesRef.doc();
+      batch.set(scheduleRef, {
+        'uid': model.uid,
+        'medId': model.id,
         'rruleString': _buildRruleString(model.usageTimes),
         'startDate': model.duration.toMap()['startDate'],
         'endDate': model.duration.toMap()['endDate'],
+        'generatedUntil': model.duration.toMap()['startDate'],
+        'createdAt': FieldValue.serverTimestamp(),
       });
+    } else {
+      for (final doc in schedules.docs) {
+        batch.update(doc.reference, {
+          'uid': model.uid,
+          'rruleString': _buildRruleString(model.usageTimes),
+          'startDate': model.duration.toMap()['startDate'],
+          'endDate': model.duration.toMap()['endDate'],
+        });
+      }
     }
 
     await batch.commit();
@@ -105,13 +126,29 @@ class FirestoreMedicationDatasource {
   }
 
   Future<void> deleteMedication(String id) async {
+    final medDoc = await _medsRef.doc(id).get();
+    if (!medDoc.exists) return;
+    final ownerUid = medDoc.data()?['uid'] as String? ?? '';
+    if (ownerUid.isEmpty) return;
+
     final batch = _firestore.batch();
 
-    // schedules/ içinde bu ilaca ait kayıtları bul ve sil
-    final schedules = await _schedulesRef.where('medId', isEqualTo: id).get();
+    final schedules = await _schedulesRef
+        .where('uid', isEqualTo: ownerUid)
+        .where('medId', isEqualTo: id)
+        .get();
     for (final doc in schedules.docs) {
       batch.delete(doc.reference);
     }
+
+    final reminders = await _remindersRef
+        .where('uid', isEqualTo: ownerUid)
+        .where('medId', isEqualTo: id)
+        .get();
+    for (final doc in reminders.docs) {
+      batch.delete(doc.reference);
+    }
+
     batch.delete(_medsRef.doc(id));
     await batch.commit();
   }
@@ -126,13 +163,6 @@ class FirestoreMedicationDatasource {
     });
   }
 
-  /// Basit RRULE string oluşturur — Phase 3'te genişletilecek.
-  /// Örnek: ["08:00", "20:00"] → "FREQ=DAILY;BYHOUR=8,20;BYMINUTE=0"
-  String _buildRruleString(List<String> usageTimes) {
-    final hours = usageTimes.map((t) {
-      final parts = t.split(':');
-      return parts[0];
-    }).join(',');
-    return 'FREQ=DAILY;BYHOUR=$hours;BYMINUTE=0';
-  }
+  String _buildRruleString(List<String> usageTimes) =>
+      buildDailyRruleFromUsageTimes(usageTimes);
 }

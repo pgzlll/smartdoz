@@ -79,21 +79,36 @@ GoRouter createRouter(AuthBloc authBloc) {
       // ── İlaç Ekle ──────────────────────────────────────────────────────────
       GoRoute(
         path: '/medications/add',
-        builder: (context, state) => BlocProvider(
-          create: (_) => sl<MedicationBloc>(),
-          child: const AddEditMedicationScreen(),
-        ),
+        builder: (context, state) {
+          final bloc = state.extra as MedicationBloc? ?? sl<MedicationBloc>();
+          return BlocProvider.value(
+            value: bloc,
+            child: const AddEditMedicationScreen(),
+          );
+        },
       ),
 
       // ── İlaç Düzenle ───────────────────────────────────────────────────────
       GoRoute(
         path: '/medications/edit/:id',
-        builder: (context, state) => BlocProvider(
-          create: (_) => sl<MedicationBloc>(),
-          child: AddEditMedicationScreen(
-            medication: state.extra as Medication?,
-          ),
-        ),
+        builder: (context, state) {
+          Medication? medication;
+          MedicationBloc bloc;
+          final extra = state.extra;
+          if (extra is (Medication, MedicationBloc)) {
+            medication = extra.$1;
+            bloc = extra.$2;
+          } else if (extra is Medication) {
+            medication = extra;
+            bloc = sl<MedicationBloc>();
+          } else {
+            bloc = sl<MedicationBloc>();
+          }
+          return BlocProvider.value(
+            value: bloc,
+            child: AddEditMedicationScreen(medication: medication),
+          );
+        },
       ),
 
       // ── Takvim ─────────────────────────────────────────────────────────────
