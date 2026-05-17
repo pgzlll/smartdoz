@@ -60,6 +60,14 @@ void main() async {
   if (_isMobile && defaultTargetPlatform == TargetPlatform.android) {
     try {
       await Workmanager().initialize(missedReminderCallbackDispatcher);
+      // Bakıcı cihazında arka plan kontrolü — uygulama kapalıyken de çalışır
+      await Workmanager().registerPeriodicTask(
+        caregiverCheckUniqueTask,
+        caregiverCheckTaskName,
+        frequency: const Duration(minutes: 15),
+        constraints: Constraints(networkType: NetworkType.connected),
+        existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+      );
     } catch (e) {
       debugPrint('⚠️ Workmanager başlatılamadı: $e');
     }

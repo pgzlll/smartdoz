@@ -128,9 +128,17 @@ class LocalNotificationService {
   // ── Schedule ───────────────────────────────────────────────────────────────
 
   Future<void> scheduleReminder(Reminder reminder) async {
-    final scheduledDate = tz.TZDateTime.from(reminder.plannedAt, tz.local);
-    
-    if (scheduledDate.isBefore(tz.TZDateTime.now(tz.local))) return;
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduledDate = tz.TZDateTime.from(reminder.plannedAt, tz.local);
+
+    if (scheduledDate.isBefore(now)) {
+      final lateBy = now.difference(scheduledDate);
+      if (lateBy <= const Duration(minutes: 2)) {
+        scheduledDate = now.add(const Duration(seconds: 8));
+      } else {
+        return;
+      }
+    }
 
     await _plugin.zonedSchedule(
       _notificationId(reminder.id),

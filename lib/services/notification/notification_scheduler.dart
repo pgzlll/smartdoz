@@ -7,6 +7,7 @@ import '../../domain/repositories/reminder_repository.dart';
 import '../../domain/ports/missed_check_port.dart';
 import '../../utils/constants/firestore_paths.dart';
 import '../../utils/rrule/rrule_generator.dart';
+import '../../utils/rrule/rrule_string_builder.dart';
 import 'local_notification_service.dart';
 
 /// Rolling-window reminder üretimi ve OS zamanlaması.
@@ -36,13 +37,13 @@ class NotificationScheduler {
     required Medication medication,
     int windowDays = 30,
   }) async {
-    // İlaca ait schedule dokümanını bul
-    // uid ile filtre zorunlu: kurallar request.auth.uid == resource.data.uid iken
-    // yalnızca medId ile sorgu Firestore tarafından reddedilebilir.
+    // uid zorunlu — Firestore güvenlik kuralları uid filtresi gerektirir
+    if (medication.uid.isEmpty) return;
+
     final scheduleSnap = await _firestore
         .collection(FirestorePaths.schedules)
-        .where('medId', isEqualTo: medication.id)
         .where('uid', isEqualTo: medication.uid)
+        .where('medId', isEqualTo: medication.id)
         .limit(1)
         .get();
 
@@ -50,16 +51,17 @@ class NotificationScheduler {
 
     final scheduleDoc = scheduleSnap.docs.first;
     final scheduleId = scheduleDoc.id;
-    
-    // EĞER Firestore'da rruleString yoksa veya güncellenmesi gerekiyorsa yeniden oluştur
+
     final rruleString = _buildRruleString(medication.usageTimes);
 
+    // Kayıt gecikmesinde bugünkü yakın saat kaçmasın diye 1 dk geriye bak.
     final now = DateTime.now();
+    final from = now.subtract(const Duration(minutes: 1));
     final windowEnd = now.add(Duration(days: windowDays));
 
     final occurrences = RruleGenerator.generateOccurrences(
       rruleString: rruleString,
-      from: now,
+      from: from,
       to: windowEnd,
     );
 
@@ -91,9 +93,11 @@ class NotificationScheduler {
     required Medication medication,
     int windowDays = 30,
   }) async {
-    // Onaylanmamış (pending/notified) tüm reminder'ları sil — tarihte kalır gibi görünen
-    // eski saatler de temizlensin (sadece gelecektekiler değil)
-    await _deletePendingReminders(medication.id, uid: medication.uid);
+    // Onaylanmamış (pending/notified) tüm reminder'ları sil
+    await _deletePendingReminders(
+      medId: medication.id,
+      uid: medication.uid,
+    );
 
     // Yenilerini oluştur
     await generateRemindersForMedication(
@@ -129,11 +133,16 @@ class NotificationScheduler {
 
   // ── İlaç Silinince Tüm Reminder'ları Temizle ──────────────────────────────
 
-  Future<void> deleteAllRemindersForMedication(String medId, {required String uid}) async {
+  Future<void> deleteAllRemindersForMedication({
+    required String medId,
+    required String uid,
+  }) async {
+    if (uid.isEmpty) return;
+
     final snap = await _firestore
         .collection(FirestorePaths.reminders)
-        .where('medId', isEqualTo: medId)
         .where('uid', isEqualTo: uid)
+        .where('medId', isEqualTo: medId)
         .get();
 
     if (snap.docs.isEmpty) return;
@@ -154,12 +163,16 @@ class NotificationScheduler {
   // ── Private Helpers ────────────────────────────────────────────────────────
 
   /// Pending/notified durumundaki reminder'ları sil — acked/missed geçmiş kayıtlar korunur.
-  /// Saat değiştirme veya yeni ekleme sırasında takvim tutarlılığı için kullanılır.
-  Future<void> _deletePendingReminders(String medId, {required String uid}) async {
+  Future<void> _deletePendingReminders({
+    required String medId,
+    required String uid,
+  }) async {
+    if (uid.isEmpty) return;
+
     final snap = await _firestore
         .collection(FirestorePaths.reminders)
-        .where('medId', isEqualTo: medId)
         .where('uid', isEqualTo: uid)
+        .where('medId', isEqualTo: medId)
         .get();
 
     if (snap.docs.isEmpty) return;
@@ -191,9 +204,6 @@ class NotificationScheduler {
     await _missedScheduler.scheduleAll(reminders, user.notificationPrefs);
   }
 
-  /// Saatleri ve Dakikaları Dinamik Olarak Alan RRULE Oluşturucu
-  String _buildRruleString(List<String> usageTimes) {
-    final times = usageTimes.join(',');
-    return 'FREQ=DAILY;BYTIME=$times';
-  }
+  String _buildRruleString(List<String> usageTimes) =>
+      buildDailyRruleFromUsageTimes(usageTimes);
 }

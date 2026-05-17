@@ -55,7 +55,9 @@ class MedicationRepositoryImpl implements MedicationRepository {
   @override
   Future<Medication> updateMedication(Medication medication) async {
     try {
-      final model = MedicationModel.fromEntity(medication);
+      final model = MedicationModel.fromEntity(
+        medication.copyWith(uid: _uid),
+      );
       final updated = await _datasource.updateMedication(model);
       return updated.toEntity();
     } catch (e) {

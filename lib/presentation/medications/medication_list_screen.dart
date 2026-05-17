@@ -108,7 +108,10 @@ class MedicationListScreen extends StatelessWidget {
             ),
             child: FloatingActionButton.extended(
               heroTag: 'fab_add',
-              onPressed: () => context.push('/medications/add'),
+              onPressed: () => context.push(
+                '/medications/add',
+                extra: context.read<MedicationBloc>(),
+              ),
               backgroundColor: Colors.transparent,
               foregroundColor: Colors.white,
               elevation: 0,
@@ -124,13 +127,27 @@ class MedicationListScreen extends StatelessWidget {
             const IgnorePointer(child: BlurredMovingOrbs()),
             BlocConsumer<MedicationBloc, MedicationState>(
         listener: (context, state) {
-          if (state is MedicationActionSuccess) {
+          if (state is MedicationLoaded && state.successMessage != null) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(state.message),
+                content: Text(state.successMessage!),
                 backgroundColor: Colors.green,
               ),
             );
+            context
+                .read<MedicationBloc>()
+                .add(const MedicationSnackbarConsumed());
+          }
+          if (state is MedicationLoaded && state.errorMessage != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.errorMessage!),
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
+            );
+            context
+                .read<MedicationBloc>()
+                .add(const MedicationSnackbarConsumed());
           }
           if (state is MedicationError) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -148,10 +165,13 @@ class MedicationListScreen extends StatelessWidget {
             );
           }
 
-          final medications = switch (state) {
-            MedicationLoaded(:final medications) => medications,
-            _ => <Medication>[],
-          };
+          if (state is MedicationError) {
+            return Center(child: Text(state.message));
+          }
+
+          final medications = state is MedicationLoaded
+              ? state.medications
+              : <Medication>[];
 
           if (medications.isEmpty) {
             return Center(
@@ -231,8 +251,10 @@ class _MedicationCard extends StatelessWidget {
         trailing: PopupMenuButton<String>(
           onSelected: (value) {
             if (value == 'edit') {
-              context.push('/medications/edit/${medication.id}',
-                  extra: medication);
+              context.push(
+                '/medications/edit/${medication.id}',
+                extra: (medication, context.read<MedicationBloc>()),
+              );
             } else if (value == 'delete') {
               _showDeleteDialog(context, medication);
             } else if (value == 'summary') {
@@ -266,8 +288,10 @@ class _MedicationCard extends StatelessWidget {
             ),
           ],
         ),
-        onTap: () =>
-            context.push('/medications/edit/${medication.id}', extra: medication),
+        onTap: () => context.push(
+          '/medications/edit/${medication.id}',
+          extra: (medication, context.read<MedicationBloc>()),
+        ),
       ),
     );
   }
@@ -291,7 +315,10 @@ class _MedicationCard extends StatelessWidget {
               Navigator.pop(ctx);
               context
                   .read<MedicationBloc>()
-                  .add(MedicationDeleted(medicationId: medication.id, uid: medication.uid));
+                  .add(MedicationDeleted(
+                    medicationId: medication.id,
+                    uid: medication.uid,
+                  ));
             },
             child: const Text('Sil'),
           ),

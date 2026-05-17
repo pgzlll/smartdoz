@@ -24,3 +24,7 @@ final class MedicationDeleted extends MedicationEvent {
   final String medicationId;
   final String uid;
 }
+
+final class MedicationSnackbarConsumed extends MedicationEvent {
+  const MedicationSnackbarConsumed();
+}
