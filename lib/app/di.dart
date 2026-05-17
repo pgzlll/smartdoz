@@ -7,7 +7,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../data/datasources/remote/firestore_interaction_datasource.dart';
 import '../data/datasources/remote/firestore_analytics_datasource.dart';
 import '../data/datasources/remote/firestore_dose_event_datasource.dart';
-import '../data/datasources/remote/gemini_ai_datasource.dart';
+import '../data/datasources/remote/groq_ai_datasource.dart';
 import '../data/datasources/remote/firestore_medication_datasource.dart';
 import '../data/datasources/remote/firestore_ocr_datasource.dart';
 import '../data/datasources/remote/firestore_reminder_datasource.dart';
@@ -111,7 +111,7 @@ Future<void> setupDependencies() async {
   sl.registerLazySingleton<FirestoreCaregiverLinkDatasource>(
     () => FirestoreCaregiverLinkDatasource(firestore: sl()),
   );
-  sl.registerLazySingleton<GeminiAiDatasource>(() => GeminiAiDatasource());
+  sl.registerLazySingleton<GroqAiDatasource>(() => GroqAiDatasource());
 
   // ── Repositories ───────────────────────────────────────────────────────────
   sl.registerLazySingleton<AuthRepository>(

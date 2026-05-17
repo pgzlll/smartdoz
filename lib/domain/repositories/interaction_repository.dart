@@ -11,6 +11,7 @@ abstract interface class InteractionRepository {
   /// Yeni ilaç eklendiğinde (Koşul 1) veya açık kullanıcı sorgusunda (Koşul 3)
   /// Cloud Function üzerinden Gemini Flash'ı çağırır; cache-first akışla çalışır.
   Future<DrugInteraction> checkInteraction({
+    required String uid,
     required String newMedId,
     required String newMedName,
     required List<String> existingMedIds,
@@ -19,6 +20,7 @@ abstract interface class InteractionRepository {
 
   /// Çakışma tespiti sonrasında (Koşul 2) iki ilaç için etkileşim bilgisi alır.
   Future<DrugInteraction> checkConflictInteraction({
+    required String uid,
     required String medIdA,
     required String medNameA,
     required String medIdB,

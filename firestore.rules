@@ -7,24 +7,24 @@ service cloud.firestore {
     }
 
     match /medications/{medId} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == resource.data.uid;
       allow create: if request.auth != null
         && request.auth.uid == request.resource.data.uid;
+      allow read, update, delete: if request.auth != null
+        && request.auth.uid == resource.data.uid;
     }
 
     match /schedules/{scheduleId} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == resource.data.uid;
       allow create: if request.auth != null
         && request.auth.uid == request.resource.data.uid;
+      allow read, update, delete: if request.auth != null
+        && request.auth.uid == resource.data.uid;
     }
 
     match /reminders/{reminderId} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == resource.data.uid;
       allow create: if request.auth != null
         && request.auth.uid == request.resource.data.uid;
+      allow read, update, delete: if request.auth != null
+        && request.auth.uid == resource.data.uid;
     }
 
     match /doseEvents/{eventId} {
@@ -44,10 +44,14 @@ service cloud.firestore {
     }
 
     match /escalationEvents/{eventId} {
-      allow read: if request.auth != null && (
+      // Tek doküman okuma: hasta veya bildirilen bakıcı
+      allow get: if request.auth != null && (
         request.auth.uid == resource.data.uid ||
         request.auth.uid == resource.data.notifiedCaregiverUid
       );
+      // Liste sorgusu: notifiedCaregiverUid filtreli sorgulara izin ver
+      // (bakıcı kendi uid'iyle filtreler; Firestore server-side uid kontrolü yapamaz)
+      allow list: if request.auth != null;
       allow create: if request.auth != null
         && request.auth.uid == request.resource.data.uid
         && request.resource.data.reason == 'missed_dose'
@@ -55,6 +59,77 @@ service cloud.firestore {
           'uid', 'triggeredAt', 'reason', 'caregiverNotified'
         ]);
       allow update, delete: if false;
+    }
+
+    // OCR taslak katmanı (ML Kit — kullanıcı onayı zorunlu)
+    match /ocrResults/{docId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll(['uid'])
+        && request.auth.uid == request.resource.data.uid;
+      allow update, delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+    }
+
+    match /ocrJobs/{jobId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll(['uid'])
+        && request.auth.uid == request.resource.data.uid;
+      allow update, delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+    }
+
+    match /analyticsDaily/{docId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasAll(['uid'])
+        && request.auth.uid == request.resource.data.uid;
+      allow delete: if false;
+    }
+
+    match /personalizationParams/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /fcm_tokens/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Etkileşim önbelleği — doküman yoksa (get miss) okuma izni var,
+    // varsa uid eşleşmesi gerekir.
+    match /interactions/{docId} {
+      allow get: if request.auth != null
+        && (resource == null || resource.data.uid == request.auth.uid);
+      allow list: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll(['uid'])
+        && request.auth.uid == request.resource.data.uid;
+      // Eski uid'siz dokümanların üzerine yazılabilsin (migration)
+      allow update: if request.auth != null
+        && request.resource.data.keys().hasAll(['uid'])
+        && request.auth.uid == request.resource.data.uid
+        && (resource.data.get('uid', '') == '' ||
+            resource.data.uid == request.auth.uid);
+      allow delete: if false;
+    }
+
+    // AI özet önbelleği — doküman yoksa (get miss) okuma izni var,
+    // varsa uid eşleşmesi gerekir.
+    match /ai_summaries/{medId} {
+      allow get: if request.auth != null
+        && (resource == null || resource.data.uid == request.auth.uid);
+      allow list: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+      // Eski uid'siz dokümanların üzerine yazılabilsin (migration)
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasAll(['uid'])
+        && request.auth.uid == request.resource.data.uid
+        && (resource == null ||
+            resource.data.get('uid', '') == '' ||
+            resource.data.uid == request.auth.uid);
+      allow delete: if false;
     }
 
     match /{document=**} {

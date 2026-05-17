@@ -2,7 +2,7 @@ import '../../domain/entities/ai_summary.dart';
 import '../../domain/entities/drug_interaction.dart';
 import '../../domain/repositories/interaction_repository.dart';
 import '../datasources/remote/firestore_interaction_datasource.dart';
-import '../datasources/remote/gemini_ai_datasource.dart';
+import '../datasources/remote/groq_ai_datasource.dart';
 
 /// [InteractionRepository] implementasyonu.
 /// Cache-first strateji: önce Firestore önbelleğini kontrol eder,
@@ -10,12 +10,12 @@ import '../datasources/remote/gemini_ai_datasource.dart';
 class InteractionRepositoryImpl implements InteractionRepository {
   const InteractionRepositoryImpl({
     required FirestoreInteractionDatasource firestoreDatasource,
-    required GeminiAiDatasource geminiDatasource,
+    required GroqAiDatasource geminiDatasource,
   })  : _firestore = firestoreDatasource,
         _gemini = geminiDatasource;
 
   final FirestoreInteractionDatasource _firestore;
-  final GeminiAiDatasource _gemini;
+  final GroqAiDatasource _gemini;
 
   @override
   Future<DrugInteraction?> getCachedInteraction(List<String> medIds) async {
@@ -26,12 +26,14 @@ class InteractionRepositoryImpl implements InteractionRepository {
 
   @override
   Future<DrugInteraction> checkInteraction({
+    required String uid,
     required String newMedId,
     required String newMedName,
     required List<String> existingMedIds,
     required List<String> existingMedNames,
   }) async {
     final model = await _gemini.checkInteraction(
+      uid: uid,
       newMedId: newMedId,
       newMedName: newMedName,
       existingMedIds: existingMedIds,
@@ -44,6 +46,7 @@ class InteractionRepositoryImpl implements InteractionRepository {
 
   @override
   Future<DrugInteraction> checkConflictInteraction({
+    required String uid,
     required String medIdA,
     required String medNameA,
     required String medIdB,
@@ -51,6 +54,7 @@ class InteractionRepositoryImpl implements InteractionRepository {
     required int timeDiffMinutes,
   }) async {
     final model = await _gemini.checkConflictInteraction(
+      uid: uid,
       medIdA: medIdA,
       medNameA: medNameA,
       medIdB: medIdB,
@@ -65,7 +69,7 @@ class InteractionRepositoryImpl implements InteractionRepository {
   Stream<List<DrugInteraction>> watchUserInteractions(
       String uid, List<String> userMedIds) {
     return _firestore
-        .watchInteractions(userMedIds)
+        .watchInteractions(uid, userMedIds)
         .map((models) => models.map((m) => m.toEntity()).toList());
   }
 

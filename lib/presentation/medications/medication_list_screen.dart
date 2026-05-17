@@ -291,7 +291,7 @@ class _MedicationCard extends StatelessWidget {
               Navigator.pop(ctx);
               context
                   .read<MedicationBloc>()
-                  .add(MedicationDeleted(medication.id));
+                  .add(MedicationDeleted(medicationId: medication.id, uid: medication.uid));
             },
             child: const Text('Sil'),
           ),

@@ -95,7 +95,10 @@ class MedicationBloc extends Bloc<MedicationEvent, MedicationState> {
       MedicationDeleted event, Emitter<MedicationState> emit) async {
     try {
       // Önce ilaçla ilgili tüm hatırlatıcıları ve OS alarmlarını temizle
-      await _scheduler.deleteAllRemindersForMedication(event.medicationId);
+      await _scheduler.deleteAllRemindersForMedication(
+        event.medicationId,
+        uid: event.uid,
+      );
       
       // Sonra ilacı ve schedule'ı sil
       await _delete(event.medicationId);

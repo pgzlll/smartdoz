@@ -8,6 +8,7 @@ part 'drug_interaction.freezed.dart';
 class DrugInteraction with _$DrugInteraction {
   const factory DrugInteraction({
     required String id,
+    required String uid,
     required List<String> medIds,
     required InteractionWarningLevel warningLevel,
     required String provider,

@@ -89,9 +89,11 @@ class FirestoreMedicationDatasource {
       'source': model.source,
     });
 
-    // schedules/ dokümanını da güncelle
-    final schedules =
-        await _schedulesRef.where('medId', isEqualTo: model.id).get();
+    // schedules/ dokümanını da güncelle (uid şart — güvenlik kurallarıyla uyumlu sorgu)
+    final schedules = await _schedulesRef
+        .where('medId', isEqualTo: model.id)
+        .where('uid', isEqualTo: model.uid)
+        .get();
     for (final doc in schedules.docs) {
       batch.update(doc.reference, {
         'rruleString': _buildRruleString(model.usageTimes),
@@ -105,10 +107,17 @@ class FirestoreMedicationDatasource {
   }
 
   Future<void> deleteMedication(String id) async {
+    final medDoc = await _medsRef.doc(id).get();
+    if (!medDoc.exists) return;
+    final uid = medDoc.data()!['uid'] as String;
+
     final batch = _firestore.batch();
 
     // schedules/ içinde bu ilaca ait kayıtları bul ve sil
-    final schedules = await _schedulesRef.where('medId', isEqualTo: id).get();
+    final schedules = await _schedulesRef
+        .where('medId', isEqualTo: id)
+        .where('uid', isEqualTo: uid)
+        .get();
     for (final doc in schedules.docs) {
       batch.delete(doc.reference);
     }

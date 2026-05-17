@@ -20,6 +20,7 @@ final class MedicationUpdated extends MedicationEvent {
 }
 
 final class MedicationDeleted extends MedicationEvent {
-  const MedicationDeleted(this.medicationId);
+  const MedicationDeleted({required this.medicationId, required this.uid});
   final String medicationId;
+  final String uid;
 }

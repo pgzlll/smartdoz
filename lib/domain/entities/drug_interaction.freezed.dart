@@ -18,6 +18,7 @@ final _privateConstructorUsedError = UnsupportedError(
 /// @nodoc
 mixin _$DrugInteraction {
   String get id => throw _privateConstructorUsedError;
+  String get uid => throw _privateConstructorUsedError;
   List<String> get medIds => throw _privateConstructorUsedError;
   InteractionWarningLevel get warningLevel =>
       throw _privateConstructorUsedError;
@@ -43,6 +44,7 @@ abstract class $DrugInteractionCopyWith<$Res> {
   @useResult
   $Res call({
     String id,
+    String uid,
     List<String> medIds,
     InteractionWarningLevel warningLevel,
     String provider,
@@ -68,6 +70,7 @@ class _$DrugInteractionCopyWithImpl<$Res, $Val extends DrugInteraction>
   @override
   $Res call({
     Object? id = null,
+    Object? uid = null,
     Object? medIds = null,
     Object? warningLevel = null,
     Object? provider = null,
@@ -80,6 +83,10 @@ class _$DrugInteractionCopyWithImpl<$Res, $Val extends DrugInteraction>
             id: null == id
                 ? _value.id
                 : id // ignore: cast_nullable_to_non_nullable
+                      as String,
+            uid: null == uid
+                ? _value.uid
+                : uid // ignore: cast_nullable_to_non_nullable
                       as String,
             medIds: null == medIds
                 ? _value.medIds
@@ -122,6 +129,7 @@ abstract class _$$DrugInteractionImplCopyWith<$Res>
   @useResult
   $Res call({
     String id,
+    String uid,
     List<String> medIds,
     InteractionWarningLevel warningLevel,
     String provider,
@@ -146,6 +154,7 @@ class __$$DrugInteractionImplCopyWithImpl<$Res>
   @override
   $Res call({
     Object? id = null,
+    Object? uid = null,
     Object? medIds = null,
     Object? warningLevel = null,
     Object? provider = null,
@@ -158,6 +167,10 @@ class __$$DrugInteractionImplCopyWithImpl<$Res>
         id: null == id
             ? _value.id
             : id // ignore: cast_nullable_to_non_nullable
+                  as String,
+        uid: null == uid
+            ? _value.uid
+            : uid // ignore: cast_nullable_to_non_nullable
                   as String,
         medIds: null == medIds
             ? _value._medIds
@@ -193,6 +206,7 @@ class __$$DrugInteractionImplCopyWithImpl<$Res>
 class _$DrugInteractionImpl implements _DrugInteraction {
   const _$DrugInteractionImpl({
     required this.id,
+    required this.uid,
     required final List<String> medIds,
     required this.warningLevel,
     required this.provider,
@@ -203,6 +217,8 @@ class _$DrugInteractionImpl implements _DrugInteraction {
 
   @override
   final String id;
+  @override
+  final String uid;
   final List<String> _medIds;
   @override
   List<String> get medIds {
@@ -225,7 +241,7 @@ class _$DrugInteractionImpl implements _DrugInteraction {
 
   @override
   String toString() {
-    return 'DrugInteraction(id: $id, medIds: $medIds, warningLevel: $warningLevel, provider: $provider, aiMessage: $aiMessage, createdAt: $createdAt, expiresAt: $expiresAt)';
+    return 'DrugInteraction(id: $id, uid: $uid, medIds: $medIds, warningLevel: $warningLevel, provider: $provider, aiMessage: $aiMessage, createdAt: $createdAt, expiresAt: $expiresAt)';
   }
 
   @override
@@ -234,6 +250,7 @@ class _$DrugInteractionImpl implements _DrugInteraction {
         (other.runtimeType == runtimeType &&
             other is _$DrugInteractionImpl &&
             (identical(other.id, id) || other.id == id) &&
+            (identical(other.uid, uid) || other.uid == uid) &&
             const DeepCollectionEquality().equals(other._medIds, _medIds) &&
             (identical(other.warningLevel, warningLevel) ||
                 other.warningLevel == warningLevel) &&
@@ -251,6 +268,7 @@ class _$DrugInteractionImpl implements _DrugInteraction {
   int get hashCode => Object.hash(
     runtimeType,
     id,
+    uid,
     const DeepCollectionEquality().hash(_medIds),
     warningLevel,
     provider,
@@ -274,6 +292,7 @@ class _$DrugInteractionImpl implements _DrugInteraction {
 abstract class _DrugInteraction implements DrugInteraction {
   const factory _DrugInteraction({
     required final String id,
+    required final String uid,
     required final List<String> medIds,
     required final InteractionWarningLevel warningLevel,
     required final String provider,
@@ -284,6 +303,8 @@ abstract class _DrugInteraction implements DrugInteraction {
 
   @override
   String get id;
+  @override
+  String get uid;
   @override
   List<String> get medIds;
   @override

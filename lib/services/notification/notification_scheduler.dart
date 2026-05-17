@@ -37,9 +37,12 @@ class NotificationScheduler {
     int windowDays = 30,
   }) async {
     // İlaca ait schedule dokümanını bul
+    // uid ile filtre zorunlu: kurallar request.auth.uid == resource.data.uid iken
+    // yalnızca medId ile sorgu Firestore tarafından reddedilebilir.
     final scheduleSnap = await _firestore
         .collection(FirestorePaths.schedules)
         .where('medId', isEqualTo: medication.id)
+        .where('uid', isEqualTo: medication.uid)
         .limit(1)
         .get();
 
@@ -90,7 +93,7 @@ class NotificationScheduler {
   }) async {
     // Onaylanmamış (pending/notified) tüm reminder'ları sil — tarihte kalır gibi görünen
     // eski saatler de temizlensin (sadece gelecektekiler değil)
-    await _deletePendingReminders(medication.id);
+    await _deletePendingReminders(medication.id, uid: medication.uid);
 
     // Yenilerini oluştur
     await generateRemindersForMedication(
@@ -126,10 +129,11 @@ class NotificationScheduler {
 
   // ── İlaç Silinince Tüm Reminder'ları Temizle ──────────────────────────────
 
-  Future<void> deleteAllRemindersForMedication(String medId) async {
+  Future<void> deleteAllRemindersForMedication(String medId, {required String uid}) async {
     final snap = await _firestore
         .collection(FirestorePaths.reminders)
         .where('medId', isEqualTo: medId)
+        .where('uid', isEqualTo: uid)
         .get();
 
     if (snap.docs.isEmpty) return;
@@ -151,10 +155,11 @@ class NotificationScheduler {
 
   /// Pending/notified durumundaki reminder'ları sil — acked/missed geçmiş kayıtlar korunur.
   /// Saat değiştirme veya yeni ekleme sırasında takvim tutarlılığı için kullanılır.
-  Future<void> _deletePendingReminders(String medId) async {
+  Future<void> _deletePendingReminders(String medId, {required String uid}) async {
     final snap = await _firestore
         .collection(FirestorePaths.reminders)
         .where('medId', isEqualTo: medId)
+        .where('uid', isEqualTo: uid)
         .get();
 
     if (snap.docs.isEmpty) return;

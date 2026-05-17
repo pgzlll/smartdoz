@@ -105,7 +105,7 @@ class _InteractionCheckScreenState extends State<InteractionCheckScreen> {
 
     if (!mounted) return;
     context.read<InteractionBloc>().add(
-          ExplicitInteractionQueried(medA: m1, medB: m2),
+          ExplicitInteractionQueried(uid: m1.uid, medA: m1, medB: m2),
         );
   }
 
@@ -169,6 +169,7 @@ class _InteractionCheckScreenState extends State<InteractionCheckScreen> {
                         onPressed: _selectedA != null && _selectedB != null
                             ? () => context.read<InteractionBloc>().add(
                                   ExplicitInteractionQueried(
+                                    uid: _selectedA!.uid,
                                     medA: _selectedA!,
                                     medB: _selectedB!,
                                   ),
