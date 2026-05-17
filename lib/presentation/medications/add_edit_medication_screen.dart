@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../domain/entities/medication.dart';
+import '../widgets/blurred_moving_orbs.dart';
 import '../widgets/body_below_glass_app_bar.dart';
 import '../widgets/gradient_filled_button.dart';
 import '../widgets/smart_doz_app_bar.dart';
@@ -135,23 +136,26 @@ class _AddEditMedicationScreenState extends State<AddEditMedicationScreen> {
         ],
       ),
       body: BodyBelowGlassAppBar(
-        child: BlocListener<MedicationBloc, MedicationState>(
-          listener: (context, state) {
-            if (state is MedicationError) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(state.message)),
-              );
-            }
-          },
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Form(
-              key: _formKey,
-              child: Column(
+        child: Stack(
+          children: [
+            const IgnorePointer(child: BlurredMovingOrbs()),
+            BlocListener<MedicationBloc, MedicationState>(
+              listener: (context, state) {
+                if (state is MedicationError) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(state.message)),
+                  );
+                }
+              },
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // ── Temel Bilgiler ─────────────────────────────────────────
-                  _SectionHeader('Temel Bilgiler'),
+                  const _SectionHeader('Temel Bilgiler'),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _nameCtrl,
@@ -188,7 +192,7 @@ class _AddEditMedicationScreenState extends State<AddEditMedicationScreen> {
                   const SizedBox(height: 24),
 
                   // ── Kullanım Saatleri ──────────────────────────────────────
-                  _SectionHeader('Kullanım Saatleri'),
+                  const _SectionHeader('Kullanım Saatleri'),
                   const SizedBox(height: 12),
                   ..._usageTimes.asMap().entries.map((entry) {
                     final i = entry.key;
@@ -223,7 +227,7 @@ class _AddEditMedicationScreenState extends State<AddEditMedicationScreen> {
                   const SizedBox(height: 24),
 
                   // ── Stok Bilgileri ─────────────────────────────────────────
-                  _SectionHeader('Stok Bilgileri'),
+                  const _SectionHeader('Stok Bilgileri'),
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -269,9 +273,11 @@ class _AddEditMedicationScreenState extends State<AddEditMedicationScreen> {
                     child: Text(_isEdit ? 'Güncelle' : 'İlaç Ekle'),
                   ),
                 ],
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

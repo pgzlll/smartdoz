@@ -7,8 +7,10 @@ import '../../domain/entities/conflict_result.dart';
 import '../../domain/entities/drug_interaction.dart';
 import '../../domain/entities/medication.dart';
 import '../../services/voice/voice_service.dart';
+import '../widgets/blurred_moving_orbs.dart';
 import '../widgets/body_below_glass_app_bar.dart';
 import '../widgets/gradient_filled_button.dart';
+import '../widgets/lottie_loading.dart';
 import '../widgets/smart_doz_app_bar.dart';
 import 'bloc/interaction_bloc.dart';
 import 'bloc/interaction_event.dart';
@@ -122,63 +124,68 @@ class _InteractionCheckScreenState extends State<InteractionCheckScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: SmartDozAppBar(
-        title: const Text('İlaç Etkileşim Kontrolü'),
+      appBar: const SmartDozAppBar(
+        title: Text('İlaç Etkileşim Kontrolü'),
         centerTitle: true,
       ),
       body: BodyBelowGlassAppBar(
-        child: BlocConsumer<InteractionBloc, InteractionState>(
-          listener: (context, state) {
-            // voiceMode açıksa sonuç sesli oku
-            if (widget.voiceMode && state is InteractionResultLoaded) {
-              final text = _extractPlainText(state.interaction);
-              final level = state.interaction.warningLevel.label;
-              VoiceService.instance.speak('Etkileşim analizi: $level. $text');
-            }
-          },
-          builder: (context, state) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _InfoBanner(),
-                  const SizedBox(height: 24),
-                  _MedicationPicker(
-                    label: '1. İlaç',
-                    medications: widget.medications,
-                    selected: _selectedA,
-                    excluded: _selectedB,
-                    onChanged: (med) => setState(() => _selectedA = med),
+        child: Stack(
+          children: [
+            const IgnorePointer(child: BlurredMovingOrbs()),
+            BlocConsumer<InteractionBloc, InteractionState>(
+              listener: (context, state) {
+                if (widget.voiceMode && state is InteractionResultLoaded) {
+                  final text = _extractPlainText(state.interaction);
+                  final level = state.interaction.warningLevel.label;
+                  VoiceService.instance
+                      .speak('Etkileşim analizi: $level. $text');
+                }
+              },
+              builder: (context, state) {
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _InfoBanner(),
+                      const SizedBox(height: 24),
+                      _MedicationPicker(
+                        label: '1. İlaç',
+                        medications: widget.medications,
+                        selected: _selectedA,
+                        excluded: _selectedB,
+                        onChanged: (med) => setState(() => _selectedA = med),
+                      ),
+                      const SizedBox(height: 16),
+                      _MedicationPicker(
+                        label: '2. İlaç',
+                        medications: widget.medications,
+                        selected: _selectedB,
+                        excluded: _selectedA,
+                        onChanged: (med) => setState(() => _selectedB = med),
+                      ),
+                      const SizedBox(height: 24),
+                      GradientFilledButtonIcon(
+                        onPressed: _selectedA != null && _selectedB != null
+                            ? () => context.read<InteractionBloc>().add(
+                                  ExplicitInteractionQueried(
+                                    medA: _selectedA!,
+                                    medB: _selectedB!,
+                                  ),
+                                )
+                            : null,
+                        icon: const Icon(Icons.search_rounded),
+                        label: const Text('Birlikte Alınabilir mi?'),
+                        minimumSize: const Size(double.infinity, 52),
+                      ),
+                      const SizedBox(height: 32),
+                      _buildResult(state),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  _MedicationPicker(
-                    label: '2. İlaç',
-                    medications: widget.medications,
-                    selected: _selectedB,
-                    excluded: _selectedA,
-                    onChanged: (med) => setState(() => _selectedB = med),
-                  ),
-                  const SizedBox(height: 24),
-                  GradientFilledButtonIcon(
-                    onPressed: _selectedA != null && _selectedB != null
-                        ? () => context.read<InteractionBloc>().add(
-                              ExplicitInteractionQueried(
-                                medA: _selectedA!,
-                                medB: _selectedB!,
-                              ),
-                            )
-                        : null,
-                    icon: const Icon(Icons.search_rounded),
-                    label: const Text('Birlikte Alınabilir mi?'),
-                    minimumSize: const Size(double.infinity, 52),
-                  ),
-                  const SizedBox(height: 32),
-                  _buildResult(state),
-                ],
-              ),
-            );
-          },
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
@@ -189,13 +196,7 @@ class _InteractionCheckScreenState extends State<InteractionCheckScreen> {
       InteractionLoading() => const Center(
           child: Padding(
             padding: EdgeInsets.all(32),
-            child: Column(
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 16),
-                Text('Groq AI sorgulanıyor...'),
-              ],
-            ),
+            child: LottieLoading(message: 'Groq AI sorgulanıyor...'),
           ),
         ),
       InteractionResultLoaded(:final interaction) =>
@@ -259,7 +260,7 @@ class _MedicationPicker extends StatelessWidget {
     final available = medications.where((m) => m.id != excluded?.id).toList();
 
     return DropdownButtonFormField<Medication>(
-      value: selected,
+      initialValue: selected,
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: const Icon(Icons.medication_rounded),

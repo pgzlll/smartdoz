@@ -1,5 +1,5 @@
-/// OCR domain entities — saf Dart, hiçbir Firebase/Flutter importu yok.
-/// firebase_schema.md'deki ocrJobs ve ocrResults koleksiyonlarını yansıtır.
+// OCR domain entities — saf Dart, hiçbir Firebase/Flutter importu yok.
+// firebase_schema.md'deki ocrJobs ve ocrResults koleksiyonlarını yansıtır.
 
 // ── OcrJob ────────────────────────────────────────────────────────────────────
 

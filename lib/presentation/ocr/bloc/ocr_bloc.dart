@@ -158,16 +158,4 @@ class OcrBloc extends Bloc<OcrEvent, OcrState> {
     }
   }
 
-  // ── Örnek İlaç Adı Sözlüğü (Fuzzy Matching için) ──────────────────────────
-  // İlerleyen aşamada Firestore'daki kullanıcı ilaç listesinden dinamik çekilecek
-
-  static const _commonMedicationNames = [
-    'Parol', 'Paracetamol', 'Aspirin', 'Ibuprofen', 'Brufen',
-    'Amoksisilin', 'Augmentin', 'Metformin', 'Coumadin', 'Warfarin',
-    'Lipitor', 'Atorvastatin', 'Omeprazol', 'Pantoprazol', 'Lansoprazol',
-    'Novalgin', 'Voltaren', 'Majezik', 'Diklofenak', 'Naproksen',
-    'Amlodipin', 'Ramipril', 'Metoprolol', 'Bisoprolol', 'Enalapril',
-    'Levotiroksin', 'Euthyrox', 'Prednizon', 'Deksametazon',
-    'Sertralin', 'Fluoksetin', 'Escitalopram', 'Alprazolam',
-  ];
 }

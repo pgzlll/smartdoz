@@ -1,5 +1,3 @@
-import '../../domain/entities/reminder.dart';
-
 /// RRULE string'inden rolling-window reminder listesi üretir.
 ///
 /// Şu an basit FREQ=DAILY;BYHOUR=...;BYMINUTE=... formatını destekler.

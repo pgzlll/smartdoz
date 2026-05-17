@@ -5,21 +5,30 @@ import 'package:get_it/get_it.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../data/datasources/remote/firestore_interaction_datasource.dart';
+import '../data/datasources/remote/firestore_analytics_datasource.dart';
+import '../data/datasources/remote/firestore_dose_event_datasource.dart';
 import '../data/datasources/remote/gemini_ai_datasource.dart';
 import '../data/datasources/remote/firestore_medication_datasource.dart';
 import '../data/datasources/remote/firestore_ocr_datasource.dart';
 import '../data/datasources/remote/firestore_reminder_datasource.dart';
 import '../data/datasources/remote/firestore_user_datasource.dart';
 import '../data/repositories/auth_repository_impl.dart';
+import '../data/repositories/analytics_repository_impl.dart';
 import '../data/repositories/interaction_repository_impl.dart';
+import '../data/repositories/dose_event_repository_impl.dart';
 import '../data/repositories/medication_repository_impl.dart';
 import '../data/repositories/reminder_repository_impl.dart';
 import '../domain/repositories/auth_repository.dart';
+import '../domain/repositories/analytics_repository.dart';
 import '../domain/repositories/interaction_repository.dart';
+import '../domain/repositories/dose_event_repository.dart';
 import '../domain/repositories/medication_repository.dart';
 import '../domain/repositories/ocr_repository.dart';
 import '../domain/repositories/reminder_repository.dart';
 import '../domain/usecases/ai_summary/get_medication_summary_use_case.dart';
+import '../domain/usecases/analytics/get_adherence_metrics_use_case.dart';
+import '../domain/usecases/analytics/mirror_daily_rollups_use_case.dart';
+import '../domain/usecases/analytics/watch_adherence_metrics_use_case.dart';
 import '../domain/usecases/ai_summary/summarize_prospectus_use_case.dart';
 import '../domain/usecases/auth/get_auth_state_use_case.dart';
 import '../domain/usecases/auth/register_use_case.dart';
@@ -34,15 +43,18 @@ import '../domain/usecases/medications/update_medication_use_case.dart';
 import '../domain/usecases/medications/watch_medications_use_case.dart';
 import '../domain/usecases/reminders/acknowledge_reminder_use_case.dart';
 import '../domain/usecases/reminders/get_reminders_for_day_use_case.dart';
+import '../domain/usecases/reminders/log_dose_event_use_case.dart';
 import '../domain/usecases/reminders/snooze_reminder_use_case.dart';
 import '../domain/usecases/stock/decrement_stock_use_case.dart';
 import '../presentation/ai_summary/bloc/ai_summary_bloc.dart';
+import '../presentation/analytics/bloc/analytics_cubit.dart';
 import '../presentation/auth/bloc/auth_bloc.dart';
 import '../presentation/interactions/bloc/interaction_bloc.dart';
 import '../presentation/medications/bloc/medication_bloc.dart';
 import '../presentation/ocr/bloc/ocr_bloc.dart';
 import '../presentation/reminders/bloc/reminder_bloc.dart';
 import '../services/ai/conflict_detection_service.dart';
+import '../services/analytics/analytics_filter_store.dart';
 import '../services/notification/local_notification_service.dart';
 import '../services/notification/notification_scheduler.dart';
 import '../services/ocr/ml_kit_ocr_service.dart';
@@ -75,6 +87,12 @@ Future<void> setupDependencies() async {
   sl.registerLazySingleton<FirestoreInteractionDatasource>(
     () => FirestoreInteractionDatasource(firestore: sl()),
   );
+  sl.registerLazySingleton<FirestoreAnalyticsDatasource>(
+    () => FirestoreAnalyticsDatasource(firestore: sl()),
+  );
+  sl.registerLazySingleton<FirestoreDoseEventDatasource>(
+    () => FirestoreDoseEventDatasource(firestore: sl()),
+  );
   sl.registerLazySingleton<GeminiAiDatasource>(
     () => GeminiAiDatasource(),
   );
@@ -105,6 +123,12 @@ Future<void> setupDependencies() async {
       geminiDatasource: sl(),
     ),
   );
+  sl.registerLazySingleton<AnalyticsRepository>(
+    () => AnalyticsRepositoryImpl(datasource: sl()),
+  );
+  sl.registerLazySingleton<DoseEventRepository>(
+    () => DoseEventRepositoryImpl(datasource: sl()),
+  );
 
   // ── Services ───────────────────────────────────────────────────────────────
   sl.registerLazySingleton<LocalNotificationService>(
@@ -116,6 +140,9 @@ Future<void> setupDependencies() async {
       notificationService: sl(),
       firestore: sl(), // ← Yeni eklenen kısım burada
     ),
+  );
+  sl.registerLazySingleton<AnalyticsFilterStore>(
+    () => SharedPrefsAnalyticsFilterStore(),
   );
 
   // ── Auth Use Cases ─────────────────────────────────────────────────────────
@@ -134,6 +161,12 @@ Future<void> setupDependencies() async {
   sl.registerFactory(() => GetRemindersForDayUseCase(sl()));
   sl.registerFactory(() => AcknowledgeReminderUseCase(sl()));
   sl.registerFactory(() => SnoozeReminderUseCase(sl()));
+  sl.registerFactory(
+    () => LogDoseEventUseCase(
+      doseEventRepository: sl(),
+      reminderRepository: sl(),
+    ),
+  );
 
   // ── AI / Interaction Use Cases (Phase 5) ──────────────────────────────────
   sl.registerFactory(() => CheckDrugInteractionUseCase(sl()));
@@ -141,6 +174,9 @@ Future<void> setupDependencies() async {
   sl.registerFactory(() => QueryExplicitInteractionUseCase(sl()));
   sl.registerFactory(() => GetMedicationSummaryUseCase(sl()));
   sl.registerFactory(() => SummarizeProspectusUseCase(sl()));
+  sl.registerFactory(() => GetAdherenceMetricsUseCase(sl()));
+  sl.registerFactory(() => WatchAdherenceMetricsUseCase(sl()));
+  sl.registerFactory(() => MirrorDailyRollupsUseCase(sl()));
 
   // ── OCR Services ─────────────────────────────────────────────────────────────
   sl.registerSingleton<MlKitOcrService>(MlKitOcrService.instance);
@@ -189,8 +225,8 @@ Future<void> setupDependencies() async {
       getRemindersForDay: sl(),
       acknowledgeReminder: sl(),
       snoozeReminder: sl(),
-      scheduler: sl(),
       decrementStock: sl(),
+      logDoseEvent: sl(),
     ),
   );
 
@@ -231,6 +267,15 @@ Future<void> setupDependencies() async {
       decrementStock: sl(),
       notificationService: sl(),
       firebaseAuth: sl(),
+    ),
+  );
+
+  // ── Analytics Cubit (Phase 7) ─────────────────────────────────────────────
+  sl.registerFactory(
+    () => AnalyticsCubit(
+      watchAdherence: sl(),
+      mirrorDailyRollups: sl(),
+      filterStore: sl(),
     ),
   );
 }

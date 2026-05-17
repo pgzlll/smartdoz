@@ -19,8 +19,10 @@ final class ReminderAcknowledged extends ReminderEvent {
 final class ReminderSnoozed extends ReminderEvent {
   const ReminderSnoozed({
     required this.reminderId,
+    required this.medId,
     this.snoozeMinutes = 10,
   });
   final String reminderId;
+  final String medId;
   final int snoozeMinutes;
 }
