@@ -12,6 +12,7 @@ class QueryExplicitInteractionUseCase {
   final InteractionRepository _repository;
 
   Future<Either<InteractionFailure, DrugInteraction>> call({
+    required String uid,
     required String medIdA,
     required String medNameA,
     required String medIdB,
@@ -23,6 +24,7 @@ class QueryExplicitInteractionUseCase {
       if (cached != null) return Right(cached);
 
       final result = await _repository.checkInteraction(
+        uid: uid,
         newMedId: medIdA,
         newMedName: medNameA,
         existingMedIds: [medIdB],

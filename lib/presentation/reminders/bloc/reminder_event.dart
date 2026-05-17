@@ -26,3 +26,7 @@ final class ReminderSnoozed extends ReminderEvent {
   final String medId;
   final int snoozeMinutes;
 }
+
+final class ReminderSnackbarConsumed extends ReminderEvent {
+  const ReminderSnackbarConsumed();
+}

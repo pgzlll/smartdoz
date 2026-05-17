@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -22,9 +21,12 @@ import '../presentation/medications/medication_list_screen.dart';
 import '../presentation/ocr/bloc/ocr_bloc.dart';
 import '../presentation/ocr/ocr_camera_screen.dart';
 import '../presentation/reminders/bloc/reminder_bloc.dart';
+
 import '../presentation/reminders/calendar_screen.dart';
 import '../presentation/voice/bloc/voice_bloc.dart';
 import '../presentation/voice/voice_assistant_screen.dart';
+import '../presentation/caregiver/caregiver_inbox_screen.dart';
+import '../presentation/settings/notification_preferences_screen.dart';
 import '../presentation/widgets/lottie_loading.dart';
 
 class SplashScreen extends StatelessWidget {
@@ -42,7 +44,8 @@ GoRouter createRouter(AuthBloc authBloc) {
     redirect: (context, state) {
       final authState = authBloc.state;
       final isOnSplash = state.matchedLocation == '/splash';
-      final isOnAuth = state.matchedLocation == '/login' ||
+      final isOnAuth =
+          state.matchedLocation == '/login' ||
           state.matchedLocation == '/register';
 
       if (authState is AuthInitial || authState is AuthLoading) {
@@ -57,18 +60,9 @@ GoRouter createRouter(AuthBloc authBloc) {
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/splash',
-        builder: (_, __) => const SplashScreen(),
-      ),
-      GoRoute(
-        path: '/login',
-        builder: (_, __) => const LoginScreen(),
-      ),
-      GoRoute(
-        path: '/register',
-        builder: (_, __) => const RegisterScreen(),
-      ),
+      GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
+      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
 
       // ── Home ───────────────────────────────────────────────────────────────
       GoRoute(
@@ -86,21 +80,36 @@ GoRouter createRouter(AuthBloc authBloc) {
       // ── İlaç Ekle ──────────────────────────────────────────────────────────
       GoRoute(
         path: '/medications/add',
-        builder: (context, state) => BlocProvider(
-          create: (_) => sl<MedicationBloc>(),
-          child: const AddEditMedicationScreen(),
-        ),
+        builder: (context, state) {
+          final bloc = state.extra as MedicationBloc? ?? sl<MedicationBloc>();
+          return BlocProvider.value(
+            value: bloc,
+            child: const AddEditMedicationScreen(),
+          );
+        },
       ),
 
       // ── İlaç Düzenle ───────────────────────────────────────────────────────
       GoRoute(
         path: '/medications/edit/:id',
-        builder: (context, state) => BlocProvider(
-          create: (_) => sl<MedicationBloc>(),
-          child: AddEditMedicationScreen(
-            medication: state.extra as Medication?,
-          ),
-        ),
+        builder: (context, state) {
+          Medication? medication;
+          MedicationBloc bloc;
+          final extra = state.extra;
+          if (extra is (Medication, MedicationBloc)) {
+            medication = extra.$1;
+            bloc = extra.$2;
+          } else if (extra is Medication) {
+            medication = extra;
+            bloc = sl<MedicationBloc>();
+          } else {
+            bloc = sl<MedicationBloc>();
+          }
+          return BlocProvider.value(
+            value: bloc,
+            child: AddEditMedicationScreen(medication: medication),
+          );
+        },
       ),
 
       // ── Takvim ─────────────────────────────────────────────────────────────
@@ -117,12 +126,9 @@ GoRouter createRouter(AuthBloc authBloc) {
       GoRoute(
         path: '/reminders',
         builder: (context, state) {
-          // Firebase'den giriş yapmış kullanıcının ID'sini alıyoruz
-          final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-          
-          // ÇÖZÜM BURADA: Eksik olan BlocProvider sarmalamasını ekledik!
+          final uid = (authBloc.state as AuthAuthenticated).user.uid;
           return BlocProvider(
-            create: (_) => sl<ReminderBloc>(), 
+            create: (_) => sl<ReminderBloc>(),
             child: CalendarScreen(uid: uid),
           );
         },
@@ -148,7 +154,8 @@ GoRouter createRouter(AuthBloc authBloc) {
           List<Medication> medications;
           bool voiceMode = false;
           if (extra is Map<String, dynamic>) {
-            medications = (extra['medications'] as List?)?.cast<Medication>() ?? [];
+            medications =
+                (extra['medications'] as List?)?.cast<Medication>() ?? [];
             voiceMode = extra['voiceMode'] as bool? ?? false;
           } else {
             medications = extra as List<Medication>? ?? [];
@@ -191,6 +198,16 @@ GoRouter createRouter(AuthBloc authBloc) {
             ),
           );
         },
+      ),
+
+      // ── Bildirim / Bakıcı Ayarları (Phase 6) ──────────────────────────────
+      GoRoute(
+        path: '/settings/notifications',
+        builder: (context, state) => const NotificationPreferencesScreen(),
+      ),
+      GoRoute(
+        path: '/caregiver/inbox',
+        builder: (context, state) => const CaregiverInboxScreen(),
       ),
 
       // ── Analytics Dashboard (Phase 7) ─────────────────────────────────────

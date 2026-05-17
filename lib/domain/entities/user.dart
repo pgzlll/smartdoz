@@ -29,6 +29,15 @@ class NotificationPrefs with _$NotificationPrefs {
 
     /// TTS konuşma hızı: 0.5 (yavaş) — 2.0 (hızlı). Varsayılan: 1.0
     @Default(1.0) double speechRate,
+
+    /// Phase 6: Grace süresi sonunda MISSED kontrolü çalışsın mı?
+    @Default(true) bool missedCheckEnabled,
+
+    /// Phase 6: MISSED olduğunda bakıcıya escalationEvents yazılsın mı?
+    @Default(true) bool notifyCaregiverOnMissed,
+
+    /// Phase 6: MISSED kontrolü gecikmesi (dakika) — 15, 30 veya 60.
+    @Default(30) int missedGraceMinutes,
   }) = _NotificationPrefs;
 }
 
@@ -43,5 +52,11 @@ class CaregiverContact with _$CaregiverContact {
 
     /// CLAUDE.md Kural 7: Bu alan false iken hiçbir bakıcı bildirimi gönderilemez.
     @Default(false) bool consentGiven,
+
+    /// Bakıcının Firebase Auth UID — escalationEvents sorgusu için zorunlu.
+    String? linkedCaregiverUid,
+
+    /// İleride hibrit FCM için (Spark relay listener yeterli).
+    String? fcmToken,
   }) = _CaregiverContact;
 }

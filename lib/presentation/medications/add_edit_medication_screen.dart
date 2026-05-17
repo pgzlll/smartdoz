@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../domain/entities/medication.dart';
+import '../auth/bloc/auth_bloc.dart';
 import '../widgets/blurred_moving_orbs.dart';
 import '../widgets/body_below_glass_app_bar.dart';
 import '../widgets/gradient_filled_button.dart';
@@ -33,6 +34,7 @@ class _AddEditMedicationScreenState extends State<AddEditMedicationScreen> {
   DateTime? _expiryDate;
 
   bool get _isEdit => widget.medication != null;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -67,6 +69,7 @@ class _AddEditMedicationScreenState extends State<AddEditMedicationScreen> {
   }
 
   void _onSave() {
+    if (_saving) return;
     if (!_formKey.currentState!.validate()) return;
     if (_usageTimes.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -74,14 +77,24 @@ class _AddEditMedicationScreenState extends State<AddEditMedicationScreen> {
       );
       return;
     }
+    if (context.read<AuthBloc>().state is! AuthAuthenticated) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Oturum bulunamadı. Tekrar giriş yapın.')),
+      );
+      return;
+    }
+    setState(() => _saving = true);
 
     final initial = int.tryParse(_initialStockCtrl.text) ?? 30;
     final perDose = int.tryParse(_perDoseCtrl.text) ?? 1;
     final minThreshold = int.tryParse(_minThresholdCtrl.text) ?? 5;
 
+    final authUid = context.read<AuthBloc>().state is AuthAuthenticated
+        ? (context.read<AuthBloc>().state as AuthAuthenticated).user.uid
+        : '';
     final medication = Medication(
       id: widget.medication?.id ?? '',
-      uid: widget.medication?.uid ?? '',
+      uid: widget.medication?.uid ?? authUid,
       name: _nameCtrl.text.trim(),
       dosage: _dosageCtrl.text.trim(),
       frequency: _frequencyCtrl.text.trim(),
@@ -104,7 +117,6 @@ class _AddEditMedicationScreenState extends State<AddEditMedicationScreen> {
     } else {
       context.read<MedicationBloc>().add(MedicationAdded(medication));
     }
-    context.pop();
   }
 
   Future<void> _pickTime(int index) async {
@@ -130,8 +142,14 @@ class _AddEditMedicationScreenState extends State<AddEditMedicationScreen> {
         title: Text(_isEdit ? 'İlaç Düzenle' : 'İlaç Ekle'),
         actions: [
           TextButton(
-            onPressed: _onSave,
-            child: const Text('Kaydet'),
+            onPressed: _saving ? null : _onSave,
+            child: _saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Kaydet'),
           ),
         ],
       ),
@@ -141,7 +159,22 @@ class _AddEditMedicationScreenState extends State<AddEditMedicationScreen> {
             const IgnorePointer(child: BlurredMovingOrbs()),
             BlocListener<MedicationBloc, MedicationState>(
               listener: (context, state) {
-                if (state is MedicationError) {
+                if (state is MedicationLoaded && state.successMessage != null) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(state.successMessage!)),
+                  );
+                  context.pop();
+                } else if (state is MedicationLoaded &&
+                    state.errorMessage != null) {
+                  if (!mounted) return;
+                  setState(() => _saving = false);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(state.errorMessage!)),
+                  );
+                } else if (state is MedicationError) {
+                  if (!mounted) return;
+                  setState(() => _saving = false);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(state.message)),
                   );

@@ -6,6 +6,7 @@ import '../../domain/entities/drug_interaction.dart';
 class DrugInteractionModel {
   const DrugInteractionModel({
     required this.id,
+    required this.uid,
     required this.medIds,
     required this.warningLevel,
     required this.provider,
@@ -15,6 +16,7 @@ class DrugInteractionModel {
   });
 
   final String id;
+  final String uid;
   final List<String> medIds;
   final String warningLevel;
   final String provider;
@@ -26,6 +28,7 @@ class DrugInteractionModel {
       Map<String, dynamic> json, String docId) {
     return DrugInteractionModel(
       id: docId,
+      uid: json['uid'] as String? ?? '',
       medIds: List<String>.from(json['medIds'] as List),
       warningLevel: json['warningLevel'] as String? ?? 'none',
       provider: json['provider'] as String? ?? 'gemini_flash',
@@ -38,6 +41,7 @@ class DrugInteractionModel {
   }
 
   Map<String, dynamic> toJson() => {
+        'uid': uid,
         'medIds': medIds,
         'warningLevel': warningLevel,
         'provider': provider,
@@ -48,6 +52,7 @@ class DrugInteractionModel {
 
   DrugInteraction toEntity() => DrugInteraction(
         id: id,
+        uid: uid,
         medIds: medIds,
         warningLevel: _parseWarningLevel(warningLevel),
         provider: provider,
@@ -59,6 +64,7 @@ class DrugInteractionModel {
   factory DrugInteractionModel.fromEntity(DrugInteraction e) =>
       DrugInteractionModel(
         id: e.id,
+        uid: e.uid,
         medIds: e.medIds,
         warningLevel: e.warningLevel.name,
         provider: e.provider,

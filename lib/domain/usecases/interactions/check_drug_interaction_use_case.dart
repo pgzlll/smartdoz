@@ -11,6 +11,7 @@ class CheckDrugInteractionUseCase {
   final InteractionRepository _repository;
 
   Future<Either<InteractionFailure, DrugInteraction>> call({
+    required String uid,
     required String newMedId,
     required String newMedName,
     required List<String> existingMedIds,
@@ -20,6 +21,7 @@ class CheckDrugInteractionUseCase {
       return Right(
         DrugInteraction(
           id: 'no_existing_meds',
+          uid: uid,
           medIds: [newMedId],
           warningLevel: InteractionWarningLevel.none,
           provider: 'rule_based',
@@ -38,6 +40,7 @@ class CheckDrugInteractionUseCase {
       if (cached != null) return Right(cached);
 
       final result = await _repository.checkInteraction(
+        uid: uid,
         newMedId: newMedId,
         newMedName: newMedName,
         existingMedIds: existingMedIds,

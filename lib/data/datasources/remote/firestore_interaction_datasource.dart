@@ -16,48 +16,67 @@ class FirestoreInteractionDatasource {
   /// Döküman ID'si medId'lerin sıralı birleşiminden oluşur.
   Future<DrugInteractionModel?> getCachedInteraction(
       List<String> sortedMedIds) async {
-    final docId = sortedMedIds.join('_');
-    final snap = await _firestore
-        .collection(FirestorePaths.interactions)
-        .doc(docId)
-        .get();
-    if (!snap.exists || snap.data() == null) return null;
-    return DrugInteractionModel.fromJson(snap.data()!, snap.id);
+    try {
+      final docId = sortedMedIds.join('_');
+      final snap = await _firestore
+          .collection(FirestorePaths.interactions)
+          .doc(docId)
+          .get();
+      if (!snap.exists || snap.data() == null) return null;
+      return DrugInteractionModel.fromJson(snap.data()!, snap.id);
+    } catch (_) {
+      // Eski uid'siz doküman permission-denied verebilir — cache miss say
+      return null;
+    }
   }
 
   /// Etkileşim sonucunu Firestore'a yazar (önbellekleme).
   Future<void> saveInteraction(DrugInteractionModel model) async {
-    final docId = (model.medIds..sort()).join('_');
-    await _firestore
-        .collection(FirestorePaths.interactions)
-        .doc(docId)
-        .set(model.toJson());
+    try {
+      final docId = (model.medIds..sort()).join('_');
+      await _firestore
+          .collection(FirestorePaths.interactions)
+          .doc(docId)
+          .set(model.toJson());
+    } catch (_) {
+      // Önbellekleme başarısız olsa da kullanıcıya sonuç gösterilir
+    }
   }
 
   /// Belirli bir ilaç ID'si için özet önbelleğini alır.
   Future<AiSummaryModel?> getCachedSummary(String medId) async {
-    final snap = await _firestore
-        .collection(FirestorePaths.aiSummaries)
-        .doc(medId)
-        .get();
-    if (!snap.exists || snap.data() == null) return null;
-    return AiSummaryModel.fromJson(snap.data()!, snap.id);
+    try {
+      final snap = await _firestore
+          .collection(FirestorePaths.aiSummaries)
+          .doc(medId)
+          .get();
+      if (!snap.exists || snap.data() == null) return null;
+      return AiSummaryModel.fromJson(snap.data()!, snap.id);
+    } catch (_) {
+      // Eski uid'siz doküman permission-denied verebilir — cache miss say
+      return null;
+    }
   }
 
   /// AI özetini Firestore'a yazar (önbellekleme).
   Future<void> saveSummary(AiSummaryModel model) async {
-    await _firestore
-        .collection(FirestorePaths.aiSummaries)
-        .doc(model.medId)
-        .set(model.toJson());
+    try {
+      await _firestore
+          .collection(FirestorePaths.aiSummaries)
+          .doc(model.medId)
+          .set(model.toJson());
+    } catch (_) {
+      // Önbellekleme başarısız olsa da kullanıcıya sonuç gösterilir
+    }
   }
 
   /// Kullanıcının ilaç kümesiyle ilişkili etkileşimleri dinler.
   Stream<List<DrugInteractionModel>> watchInteractions(
-      List<String> userMedIds) {
+      String uid, List<String> userMedIds) {
     if (userMedIds.isEmpty) return const Stream.empty();
     return _firestore
         .collection(FirestorePaths.interactions)
+        .where('uid', isEqualTo: uid)
         .where('medIds', arrayContainsAny: userMedIds)
         .snapshots()
         .map((snap) => snap.docs

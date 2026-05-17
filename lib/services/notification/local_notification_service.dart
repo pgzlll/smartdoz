@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tz_init;
 
 import '../../app/di.dart';
-import '../../app/firebase_options.dart';
+import '../../app/firebase_bootstrap.dart';
 import '../../domain/entities/reminder.dart';
 import '../../domain/usecases/reminders/acknowledge_reminder_use_case.dart';
 import '../../domain/usecases/reminders/snooze_reminder_use_case.dart';
 import '../../domain/repositories/reminder_repository.dart';
 import '../../domain/usecases/stock/decrement_stock_use_case.dart';
+import 'notification_scheduler.dart';
 
 @pragma('vm:entry-point')
 void notificationTapBackground(NotificationResponse response) async {
@@ -20,9 +20,7 @@ void notificationTapBackground(NotificationResponse response) async {
 
   WidgetsFlutterBinding.ensureInitialized();
   
-  if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  }
+  await ensureFirebaseInitialized();
   
   if (!sl.isRegistered<ReminderRepository>()) {
     await setupDependencies();
@@ -55,12 +53,14 @@ void notificationTapBackground(NotificationResponse response) async {
       final snooze = sl<SnoozeReminderUseCase>();
       await snooze(reminderId: payload, snoozeMinutes: 10);
       await LocalNotificationService.instance.cancelReminder(payload);
-      
+
       final repo = sl<ReminderRepository>();
       final reminder = await repo.getReminder(payload);
       if (reminder != null && reminder.snoozedUntil != null) {
-        final rescheduled = reminder.copyWith(plannedAt: reminder.snoozedUntil!);
-        await LocalNotificationService.instance.scheduleReminder(rescheduled);
+        await sl<NotificationScheduler>().rescheduleAfterSnooze(
+          reminder: reminder,
+          snoozedUntil: reminder.snoozedUntil!,
+        );
       }
     } catch (_) {}
   }
@@ -128,9 +128,17 @@ class LocalNotificationService {
   // ── Schedule ───────────────────────────────────────────────────────────────
 
   Future<void> scheduleReminder(Reminder reminder) async {
-    final scheduledDate = tz.TZDateTime.from(reminder.plannedAt, tz.local);
-    
-    if (scheduledDate.isBefore(tz.TZDateTime.now(tz.local))) return;
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduledDate = tz.TZDateTime.from(reminder.plannedAt, tz.local);
+
+    if (scheduledDate.isBefore(now)) {
+      final lateBy = now.difference(scheduledDate);
+      if (lateBy <= const Duration(minutes: 2)) {
+        scheduledDate = now.add(const Duration(seconds: 8));
+      } else {
+        return;
+      }
+    }
 
     await _plugin.zonedSchedule(
       _notificationId(reminder.id),
@@ -202,13 +210,14 @@ class LocalNotificationService {
         final snooze = sl<SnoozeReminderUseCase>();
         await snooze(reminderId: payload, snoozeMinutes: 10);
         await cancelReminder(payload);
-        
-        // UI stream'i arka planda aktif olmayabileceği için manuel olarak yeniden kuruyoruz
+
         final repo = sl<ReminderRepository>();
         final reminder = await repo.getReminder(payload);
         if (reminder != null && reminder.snoozedUntil != null) {
-          final rescheduled = reminder.copyWith(plannedAt: reminder.snoozedUntil!);
-          await scheduleReminder(rescheduled);
+          await sl<NotificationScheduler>().rescheduleAfterSnooze(
+            reminder: reminder,
+            snoozedUntil: reminder.snoozedUntil!,
+          );
         }
       } catch (_) {}
     }
@@ -217,5 +226,49 @@ class LocalNotificationService {
   int _notificationId(String reminderId) =>
       reminderId.hashCode.abs() % 2147483647;
 
+  // ── Phase 6: Bakıcı davranışsal bildirimi (ilaç adı/doz yok) ───────────────
 
+  Future<void> showCaregiverEscalation({
+    required String eventId,
+    required DateTime triggeredAt,
+  }) async {
+    final id = eventId.hashCode.abs() % 2147483647;
+    await _plugin.show(
+      id,
+      'SmartDoz — Bakıcı Bildirimi',
+      'Bağlı kullanıcının planlanan doz alımında düzensizlik tespit edildi. '
+      'Lütfen kullanıcıyla iletişime geçin.',
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'caregiver_escalations',
+          'Bakıcı Uyarıları',
+          channelDescription:
+              'Davranışsal uyum bildirimleri — klinik içerik içermez',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: DarwinNotificationDetails(),
+      ),
+      payload: 'caregiver_escalation:$eventId',
+    );
+  }
+
+  Future<void> showPatientMissedDose({required String reminderId}) async {
+    final id = ('missed_$reminderId').hashCode.abs() % 2147483647;
+    await _plugin.show(
+      id,
+      'Doz Kaçırıldı',
+      'Planlanan doz süresi doldu ve alım kaydedilmedi.',
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'missed_doses',
+          'Kaçırılan Dozlar',
+          channelDescription: 'Grace süresi sonrası kaçırılan doz bildirimleri',
+          importance: Importance.defaultImportance,
+        ),
+        iOS: DarwinNotificationDetails(),
+      ),
+      payload: reminderId,
+    );
+  }
 }

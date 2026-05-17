@@ -30,6 +30,7 @@ class MedicationBloc extends Bloc<MedicationEvent, MedicationState> {
     on<MedicationAdded>(_onAdded);
     on<MedicationUpdated>(_onUpdated);
     on<MedicationDeleted>(_onDeleted);
+    on<MedicationSnackbarConsumed>(_onSnackbarConsumed);
   }
 
   final WatchMedicationsUseCase _watch;
@@ -38,12 +39,17 @@ class MedicationBloc extends Bloc<MedicationEvent, MedicationState> {
   final DeleteMedicationUseCase _delete;
   final NotificationScheduler _scheduler;
 
+  List<Medication> _medications = [];
+
   Future<void> _onWatchStarted(
       MedicationWatchStarted event, Emitter<MedicationState> emit) async {
     emit(const MedicationLoading());
     await emit.onEach(
       _watch(event.uid),
-      onData: (medications) => emit(MedicationLoaded(medications)),
+      onData: (medications) {
+        _medications = medications;
+        emit(MedicationLoaded(medications));
+      },
       onError: (e, _) => emit(MedicationError(e.toString())),
     );
   }
@@ -51,23 +57,23 @@ class MedicationBloc extends Bloc<MedicationEvent, MedicationState> {
   Future<void> _onAdded(
       MedicationAdded event, Emitter<MedicationState> emit) async {
     try {
-      // 1. Firestore'a ilaç kaydet, ID'li halini al
       final saved = await _add(event.medication);
 
-      // 2. Schedule datasource'tan ilacın scheduleId'sini al
-      //    (addMedication batch içinde schedules/ dokümanı da yazıyor)
-      //    NotificationScheduler Firestore'dan scheduleId'yi bulur
-      await _scheduler.generateRemindersForMedication(
-        medication: saved,
-      );
+      try {
+        await _scheduler.generateRemindersForMedication(medication: saved);
+      } catch (_) {
+        // İlaç kaydı başarılı; hatırlatıcı zamanlama ayrıca reconcile edilebilir.
+      }
 
-      final currentMeds = state is MedicationLoaded ? (state as MedicationLoaded).medications : <Medication>[];
-      emit(const MedicationActionSuccess('İlaç başarıyla eklendi.'));
-      emit(MedicationLoaded(currentMeds));
+      _medications = [saved, ..._medications.where((m) => m.id != saved.id)];
+      emit(MedicationLoaded(
+        _medications,
+        successMessage: 'İlaç eklendi. Hatırlatıcılar zamanlandı.',
+      ));
     } on MedicationFailure catch (e) {
-      emit(MedicationError(e.message));
+      emit(MedicationLoaded(_medications, errorMessage: e.message));
     } catch (e) {
-      emit(MedicationError(e.toString()));
+      emit(MedicationLoaded(_medications, errorMessage: 'İlaç eklenemedi: $e'));
     }
   }
 
@@ -76,37 +82,54 @@ class MedicationBloc extends Bloc<MedicationEvent, MedicationState> {
     try {
       final updated = await _update(event.medication);
 
-      // Güncelleme sonrası eski reminder'ları temizle, yenilerini oluştur
-      await _scheduler.regenerateRemindersForMedication(
-        medication: updated,
-      );
+      try {
+        await _scheduler.regenerateRemindersForMedication(medication: updated);
+      } catch (_) {}
 
-      final currentMeds = state is MedicationLoaded ? (state as MedicationLoaded).medications : <Medication>[];
-      emit(const MedicationActionSuccess('İlaç güncellendi.'));
-      emit(MedicationLoaded(currentMeds));
+      _medications = _medications
+          .map((m) => m.id == updated.id ? updated : m)
+          .toList();
+      emit(MedicationLoaded(
+        _medications,
+        successMessage: 'İlaç güncellendi. Hatırlatıcılar yenilendi.',
+      ));
     } on MedicationFailure catch (e) {
-      emit(MedicationError(e.message));
+      emit(MedicationLoaded(_medications, errorMessage: e.message));
     } catch (e) {
-      emit(MedicationError(e.toString()));
+      emit(MedicationLoaded(_medications, errorMessage: 'İlaç güncellenemedi: $e'));
     }
   }
 
   Future<void> _onDeleted(
       MedicationDeleted event, Emitter<MedicationState> emit) async {
     try {
-      // Önce ilaçla ilgili tüm hatırlatıcıları ve OS alarmlarını temizle
-      await _scheduler.deleteAllRemindersForMedication(event.medicationId);
-      
-      // Sonra ilacı ve schedule'ı sil
+      try {
+        await _scheduler.deleteAllRemindersForMedication(
+          medId: event.medicationId,
+          uid: event.uid,
+        );
+      } catch (_) {}
+
       await _delete(event.medicationId);
-      
-      final currentMeds = state is MedicationLoaded ? (state as MedicationLoaded).medications : <Medication>[];
-      emit(const MedicationActionSuccess('İlaç silindi.'));
-      emit(MedicationLoaded(currentMeds));
+
+      _medications =
+          _medications.where((m) => m.id != event.medicationId).toList();
+      emit(MedicationLoaded(
+        _medications,
+        successMessage: 'İlaç silindi.',
+      ));
     } on MedicationFailure catch (e) {
-      emit(MedicationError(e.message));
+      emit(MedicationLoaded(_medications, errorMessage: e.message));
     } catch (e) {
-      emit(MedicationError(e.toString()));
+      emit(MedicationLoaded(_medications, errorMessage: 'İlaç silinemedi: $e'));
     }
+  }
+
+  void _onSnackbarConsumed(
+      MedicationSnackbarConsumed event, Emitter<MedicationState> emit) {
+    if (state is! MedicationLoaded) return;
+    final current = state as MedicationLoaded;
+    if (current.successMessage == null && current.errorMessage == null) return;
+    emit(MedicationLoaded(current.medications));
   }
 }

@@ -32,6 +32,7 @@ class ReminderBloc extends Bloc<ReminderEvent, ReminderState> {
     on<ReminderDaySelected>(_onDaySelected);
     on<ReminderAcknowledged>(_onAcknowledged);
     on<ReminderSnoozed>(_onSnoozed);
+    on<ReminderSnackbarConsumed>(_onSnackbarConsumed);
   }
 
   final GetRemindersForDayUseCase _getForDay;
@@ -40,17 +41,18 @@ class ReminderBloc extends Bloc<ReminderEvent, ReminderState> {
   final DecrementStockUseCase _decrementStock;
   final LogDoseEventUseCase _logDoseEvent;
 
+  List<Reminder> _reminders = [];
+  DateTime _selectedDay = DateTime.now();
+
   Future<void> _onDaySelected(
       ReminderDaySelected event, Emitter<ReminderState> emit) async {
+    _selectedDay = event.day;
     emit(const ReminderLoading());
     await emit.onEach(
       _getForDay(uid: event.uid, day: event.day),
       onData: (List<Reminder> reminders) {
-        
-        // 🚀 İŞTE EKSİK OLAN VE BİLDİRİMLERİ ÇÖZEN SATIR BURASI!
-        // Firestore'dan gelen ilaçları, yerel bildirim servisine alarm olarak kuruyoruz.
+        _reminders = reminders;
         LocalNotificationService.instance.scheduleAll(reminders);
-        
         emit(ReminderLoaded(reminders: reminders, selectedDay: event.day));
       },
       onError: (e, _) => emit(ReminderError(e.toString())),
@@ -59,9 +61,6 @@ class ReminderBloc extends Bloc<ReminderEvent, ReminderState> {
 
   Future<void> _onAcknowledged(
       ReminderAcknowledged event, Emitter<ReminderState> emit) async {
-    // Mevcut state'i sakla — success sonrası hemen geri yükleyeceğiz (flicker fix)
-    final previousState = state;
-
     try {
       await _acknowledge(event.reminderId);
       await _logDoseEvent(
@@ -71,31 +70,35 @@ class ReminderBloc extends Bloc<ReminderEvent, ReminderState> {
       );
       await LocalNotificationService.instance.cancelReminder(event.reminderId);
 
-      // Stok düşümü "best-effort" — CLAUDE.md Rule 10: FSM'yi etkilemez
       try {
         await _decrementStock(event.medId);
       } catch (e, st) {
-        // Hata gizlenmez — console'da görünür
         debugPrint('[STOCK ERROR] medId="${event.medId}" → $e\n$st');
       }
 
-      emit(const ReminderActionSuccess('İlaç alındı olarak işaretlendi. ✓'));
-
-      // Firestore stream güncellenene kadar mevcut listeyi göster (flicker fix)
-      if (previousState is ReminderLoaded) {
-        emit(previousState);
-      }
+      emit(ReminderLoaded(
+        reminders: _reminders,
+        selectedDay: _selectedDay,
+        successMessage: 'İlaç alındı olarak işaretlendi. ✓',
+      ));
     } on ReminderFailure catch (e) {
-      emit(ReminderError(e.message));
+      emit(ReminderLoaded(
+        reminders: _reminders,
+        selectedDay: _selectedDay,
+        errorMessage: e.message,
+      ));
     } catch (e) {
-      emit(ReminderError(e.toString()));
+      emit(ReminderLoaded(
+        reminders: _reminders,
+        selectedDay: _selectedDay,
+        errorMessage: e.toString(),
+      ));
     }
   }
 
   Future<void> _onSnoozed(
       ReminderSnoozed event, Emitter<ReminderState> emit) async {
     try {
-      // 1. Firestore veritabanını "Ertelendi" olarak güncelle
       await _snooze(
         reminderId: event.reminderId,
         snoozeMinutes: event.snoozeMinutes,
@@ -105,18 +108,37 @@ class ReminderBloc extends Bloc<ReminderEvent, ReminderState> {
         medId: event.medId,
         action: DoseEventAction.snoozed,
       );
-
-      // 2. Eski bildirimi telefondan iptal et.
-      // (Yeni saat için bildirim kurmamıza gerek yok, çünkü üstte veritabanı 
-      // güncellendiği an _onDaySelected tekrar tetiklenecek ve yeni saatiyle otomatik kurulacak!)
       await LocalNotificationService.instance.cancelReminder(event.reminderId);
 
-      emit(ReminderActionSuccess(
-          '${event.snoozeMinutes} dakika sonra hatırlatılacak.'));
+      emit(ReminderLoaded(
+        reminders: _reminders,
+        selectedDay: _selectedDay,
+        successMessage:
+            '${event.snoozeMinutes} dakika sonra hatırlatılacak.',
+      ));
     } on ReminderFailure catch (e) {
-      emit(ReminderError(e.message));
+      emit(ReminderLoaded(
+        reminders: _reminders,
+        selectedDay: _selectedDay,
+        errorMessage: e.message,
+      ));
     } catch (e) {
-      emit(ReminderError(e.toString()));
+      emit(ReminderLoaded(
+        reminders: _reminders,
+        selectedDay: _selectedDay,
+        errorMessage: e.toString(),
+      ));
     }
+  }
+
+  void _onSnackbarConsumed(
+      ReminderSnackbarConsumed event, Emitter<ReminderState> emit) {
+    if (state is! ReminderLoaded) return;
+    final current = state as ReminderLoaded;
+    if (current.successMessage == null && current.errorMessage == null) return;
+    emit(ReminderLoaded(
+      reminders: current.reminders,
+      selectedDay: current.selectedDay,
+    ));
   }
 }

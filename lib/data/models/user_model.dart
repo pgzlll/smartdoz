@@ -90,6 +90,9 @@ class NotificationPrefsModel {
     required this.defaultSnoozeMinutes,
     required this.language,
     required this.speechRate,
+    required this.missedCheckEnabled,
+    required this.notifyCaregiverOnMissed,
+    required this.missedGraceMinutes,
   });
 
   final bool localEnabled;
@@ -97,14 +100,23 @@ class NotificationPrefsModel {
   final int defaultSnoozeMinutes;
   final String language;
   final double speechRate;
+  final bool missedCheckEnabled;
+  final bool notifyCaregiverOnMissed;
+  final int missedGraceMinutes;
 
   factory NotificationPrefsModel.fromMap(Map<String, dynamic> map) =>
       NotificationPrefsModel(
         localEnabled: map['localEnabled'] as bool? ?? true,
         fcmEnabled: map['fcmEnabled'] as bool? ?? true,
-        defaultSnoozeMinutes: map['defaultSnoozeMinutes'] as int? ?? 10,
+        defaultSnoozeMinutes: (map['defaultSnoozeMinutes'] as int?) ??
+            (map['defaultSnoozeMins'] as int?) ??
+            10,
         language: map['language'] as String? ?? 'tr',
         speechRate: (map['speechRate'] as num?)?.toDouble() ?? 1.0,
+        missedCheckEnabled: map['missedCheckEnabled'] as bool? ?? true,
+        notifyCaregiverOnMissed:
+            map['notifyCaregiverOnMissed'] as bool? ?? true,
+        missedGraceMinutes: map['missedGraceMinutes'] as int? ?? 30,
       );
 
   Map<String, dynamic> toMap() => {
@@ -113,6 +125,9 @@ class NotificationPrefsModel {
         'defaultSnoozeMinutes': defaultSnoozeMinutes,
         'language': language,
         'speechRate': speechRate,
+        'missedCheckEnabled': missedCheckEnabled,
+        'notifyCaregiverOnMissed': notifyCaregiverOnMissed,
+        'missedGraceMinutes': missedGraceMinutes,
       };
 
   NotificationPrefs toEntity() => NotificationPrefs(
@@ -121,6 +136,9 @@ class NotificationPrefsModel {
         defaultSnoozeMinutes: defaultSnoozeMinutes,
         language: language,
         speechRate: speechRate,
+        missedCheckEnabled: missedCheckEnabled,
+        notifyCaregiverOnMissed: notifyCaregiverOnMissed,
+        missedGraceMinutes: missedGraceMinutes,
       );
 
   factory NotificationPrefsModel.fromEntity(NotificationPrefs e) =>
@@ -130,6 +148,9 @@ class NotificationPrefsModel {
         defaultSnoozeMinutes: e.defaultSnoozeMinutes,
         language: e.language,
         speechRate: e.speechRate,
+        missedCheckEnabled: e.missedCheckEnabled,
+        notifyCaregiverOnMissed: e.notifyCaregiverOnMissed,
+        missedGraceMinutes: e.missedGraceMinutes,
       );
 }
 
@@ -139,19 +160,25 @@ class CaregiverContactModel {
     this.phone,
     this.email,
     required this.consentGiven,
+    this.linkedCaregiverUid,
+    this.fcmToken,
   });
 
   final String name;
   final String? phone;
   final String? email;
   final bool consentGiven;
+  final String? linkedCaregiverUid;
+  final String? fcmToken;
 
   factory CaregiverContactModel.fromMap(Map<String, dynamic> map) =>
       CaregiverContactModel(
-        name: map['name'] as String,
+        name: map['name'] as String? ?? '',
         phone: map['phone'] as String?,
         email: map['email'] as String?,
         consentGiven: map['consentGiven'] as bool? ?? false,
+        linkedCaregiverUid: map['linkedCaregiverUid'] as String?,
+        fcmToken: map['fcmToken'] as String?,
       );
 
   Map<String, dynamic> toMap() => {
@@ -159,6 +186,8 @@ class CaregiverContactModel {
         'phone': phone,
         'email': email,
         'consentGiven': consentGiven,
+        'linkedCaregiverUid': linkedCaregiverUid,
+        'fcmToken': fcmToken,
       };
 
   CaregiverContact toEntity() => CaregiverContact(
@@ -166,6 +195,8 @@ class CaregiverContactModel {
         phone: phone,
         email: email,
         consentGiven: consentGiven,
+        linkedCaregiverUid: linkedCaregiverUid,
+        fcmToken: fcmToken,
       );
 
   factory CaregiverContactModel.fromEntity(CaregiverContact e) =>
@@ -174,5 +205,7 @@ class CaregiverContactModel {
         phone: e.phone,
         email: e.email,
         consentGiven: e.consentGiven,
+        linkedCaregiverUid: e.linkedCaregiverUid,
+        fcmToken: e.fcmToken,
       );
 }

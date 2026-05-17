@@ -36,6 +36,7 @@ class InteractionBloc extends Bloc<InteractionEvent, InteractionState> {
   ) async {
     emit(const InteractionLoading());
     final result = await _checkInteraction(
+      uid: event.uid,
       newMedId: event.newMedication.id,
       newMedName: event.newMedication.name,
       existingMedIds: event.existingMedications.map((m) => m.id).toList(),
@@ -61,6 +62,7 @@ class InteractionBloc extends Bloc<InteractionEvent, InteractionState> {
         return;
       }
       final result = await _repository.checkConflictInteraction(
+        uid: event.uid,
         medIdA: event.medIdA,
         medNameA: event.medNameA,
         medIdB: event.medIdB,
@@ -82,6 +84,7 @@ class InteractionBloc extends Bloc<InteractionEvent, InteractionState> {
   ) async {
     emit(const InteractionLoading());
     final result = await _queryExplicit(
+      uid: event.uid,
       medIdA: event.medA.id,
       medNameA: event.medA.name,
       medIdB: event.medB.id,

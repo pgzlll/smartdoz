@@ -13,8 +13,8 @@ import '../../models/drug_interaction_model.dart';
 ///
 /// Çalıştırmak için:
 ///   flutter run --dart-define=GROQ_API_KEY=gsk_...
-class GeminiAiDatasource {
-  GeminiAiDatasource() : _apiKey = const String.fromEnvironment('GROQ_API_KEY');
+class GroqAiDatasource {
+  GroqAiDatasource() : _apiKey = const String.fromEnvironment('GROQ_API_KEY');
 
   final String _apiKey;
 
@@ -145,6 +145,7 @@ class GeminiAiDatasource {
   // ─── Koşul 1 & 3: İlaç Etkileşim Kontrolü ───────────────────────────────
 
   Future<DrugInteractionModel> checkInteraction({
+    required String uid,
     required String newMedId,
     required String newMedName,
     required List<String> existingMedIds,
@@ -172,6 +173,7 @@ OZET: Türkçe, şu başlıkları takip et:
 "Bilgi yok" veya "Yeterli veri yok" YAZMA — farmakoloji literatürüne dayan.''';
 
     return _callInteraction(
+      uid: uid,
       prompt: prompt,
       medIds: [newMedId, ...existingMedIds]..sort(),
     );
@@ -180,6 +182,7 @@ OZET: Türkçe, şu başlıkları takip et:
   // ─── Koşul 2: Zaman Çakışması ────────────────────────────────────────────
 
   Future<DrugInteractionModel> checkConflictInteraction({
+    required String uid,
     required String medIdA,
     required String medNameA,
     required String medIdB,
@@ -202,6 +205,7 @@ SEVIYE: none | low | moderate | high
 OZET: Türkçe, etken maddeleri belirt, riski açıkla, doktor yönlendirmesi ekle.''';
 
     return _callInteraction(
+      uid: uid,
       prompt: prompt,
       medIds: [medIdA, medIdB]..sort(),
     );
@@ -307,6 +311,7 @@ Not: Bu özet hizli bilgilendirme amaçlidir. Tedavi için doktorunuza danisin v
   // ─── Yardımcılar ─────────────────────────────────────────────────────────
 
   Future<DrugInteractionModel> _callInteraction({
+    required String uid,
     required String prompt,
     required List<String> medIds,
   }) async {
@@ -315,6 +320,7 @@ Not: Bu özet hizli bilgilendirme amaçlidir. Tedavi için doktorunuza danisin v
       final jsonMatch = RegExp(r'\{[\s\S]*\}').firstMatch(text);
       if (jsonMatch == null) {
         return _buildInteractionModel(
+          uid: uid,
           medIds: medIds,
           warningLevel: 'low',
           summaryText: _cleanSummary(text),
@@ -324,6 +330,7 @@ Not: Bu özet hizli bilgilendirme amaçlidir. Tedavi için doktorunuza danisin v
         final parsed = jsonDecode(jsonMatch.group(0)!) as Map<String, dynamic>;
         final rawSummary = (parsed['summary'] as String? ?? '').trim();
         return _buildInteractionModel(
+          uid: uid,
           medIds: medIds,
           warningLevel: parsed['warningLevel'] as String? ?? 'none',
           summaryText: rawSummary.isNotEmpty ? _cleanSummary(rawSummary) : _cleanSummary(text),
@@ -331,6 +338,7 @@ Not: Bu özet hizli bilgilendirme amaçlidir. Tedavi için doktorunuza danisin v
       } on FormatException {
         // JSON parse edilemedi — ham metni temizleyerek kullan
         return _buildInteractionModel(
+          uid: uid,
           medIds: medIds,
           warningLevel: 'low',
           summaryText: _cleanSummary(text),
@@ -395,6 +403,7 @@ Not: Bu özet hizli bilgilendirme amaçlidir. Tedavi için doktorunuza danisin v
   }
 
   DrugInteractionModel _buildInteractionModel({
+    required String uid,
     required List<String> medIds,
     required String warningLevel,
     required String summaryText,
@@ -402,6 +411,7 @@ Not: Bu özet hizli bilgilendirme amaçlidir. Tedavi için doktorunuza danisin v
     final safeLevel = _sanitizeWarningLevel(warningLevel, summaryText);
     return DrugInteractionModel(
       id: medIds.join('_'),
+      uid: uid,
       medIds: medIds,
       warningLevel: safeLevel,
       provider: _provider,

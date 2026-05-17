@@ -309,6 +309,15 @@ mixin _$NotificationPrefs {
   /// TTS konuşma hızı: 0.5 (yavaş) — 2.0 (hızlı). Varsayılan: 1.0
   double get speechRate => throw _privateConstructorUsedError;
 
+  /// Phase 6: Grace süresi sonunda MISSED kontrolü çalışsın mı?
+  bool get missedCheckEnabled => throw _privateConstructorUsedError;
+
+  /// Phase 6: MISSED olduğunda bakıcıya escalationEvents yazılsın mı?
+  bool get notifyCaregiverOnMissed => throw _privateConstructorUsedError;
+
+  /// Phase 6: MISSED kontrolü gecikmesi (dakika) — 15, 30 veya 60.
+  int get missedGraceMinutes => throw _privateConstructorUsedError;
+
   /// Create a copy of NotificationPrefs
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -329,6 +338,9 @@ abstract class $NotificationPrefsCopyWith<$Res> {
     int defaultSnoozeMinutes,
     String language,
     double speechRate,
+    bool missedCheckEnabled,
+    bool notifyCaregiverOnMissed,
+    int missedGraceMinutes,
   });
 }
 
@@ -352,6 +364,9 @@ class _$NotificationPrefsCopyWithImpl<$Res, $Val extends NotificationPrefs>
     Object? defaultSnoozeMinutes = null,
     Object? language = null,
     Object? speechRate = null,
+    Object? missedCheckEnabled = null,
+    Object? notifyCaregiverOnMissed = null,
+    Object? missedGraceMinutes = null,
   }) {
     return _then(
       _value.copyWith(
@@ -375,6 +390,18 @@ class _$NotificationPrefsCopyWithImpl<$Res, $Val extends NotificationPrefs>
                 ? _value.speechRate
                 : speechRate // ignore: cast_nullable_to_non_nullable
                       as double,
+            missedCheckEnabled: null == missedCheckEnabled
+                ? _value.missedCheckEnabled
+                : missedCheckEnabled // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            notifyCaregiverOnMissed: null == notifyCaregiverOnMissed
+                ? _value.notifyCaregiverOnMissed
+                : notifyCaregiverOnMissed // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            missedGraceMinutes: null == missedGraceMinutes
+                ? _value.missedGraceMinutes
+                : missedGraceMinutes // ignore: cast_nullable_to_non_nullable
+                      as int,
           )
           as $Val,
     );
@@ -396,6 +423,9 @@ abstract class _$$NotificationPrefsImplCopyWith<$Res>
     int defaultSnoozeMinutes,
     String language,
     double speechRate,
+    bool missedCheckEnabled,
+    bool notifyCaregiverOnMissed,
+    int missedGraceMinutes,
   });
 }
 
@@ -418,6 +448,9 @@ class __$$NotificationPrefsImplCopyWithImpl<$Res>
     Object? defaultSnoozeMinutes = null,
     Object? language = null,
     Object? speechRate = null,
+    Object? missedCheckEnabled = null,
+    Object? notifyCaregiverOnMissed = null,
+    Object? missedGraceMinutes = null,
   }) {
     return _then(
       _$NotificationPrefsImpl(
@@ -441,6 +474,18 @@ class __$$NotificationPrefsImplCopyWithImpl<$Res>
             ? _value.speechRate
             : speechRate // ignore: cast_nullable_to_non_nullable
                   as double,
+        missedCheckEnabled: null == missedCheckEnabled
+            ? _value.missedCheckEnabled
+            : missedCheckEnabled // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        notifyCaregiverOnMissed: null == notifyCaregiverOnMissed
+            ? _value.notifyCaregiverOnMissed
+            : notifyCaregiverOnMissed // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        missedGraceMinutes: null == missedGraceMinutes
+            ? _value.missedGraceMinutes
+            : missedGraceMinutes // ignore: cast_nullable_to_non_nullable
+                  as int,
       ),
     );
   }
@@ -455,6 +500,9 @@ class _$NotificationPrefsImpl implements _NotificationPrefs {
     this.defaultSnoozeMinutes = 10,
     this.language = 'tr',
     this.speechRate = 1.0,
+    this.missedCheckEnabled = true,
+    this.notifyCaregiverOnMissed = true,
+    this.missedGraceMinutes = 30,
   });
 
   @override
@@ -475,9 +523,24 @@ class _$NotificationPrefsImpl implements _NotificationPrefs {
   @JsonKey()
   final double speechRate;
 
+  /// Phase 6: Grace süresi sonunda MISSED kontrolü çalışsın mı?
+  @override
+  @JsonKey()
+  final bool missedCheckEnabled;
+
+  /// Phase 6: MISSED olduğunda bakıcıya escalationEvents yazılsın mı?
+  @override
+  @JsonKey()
+  final bool notifyCaregiverOnMissed;
+
+  /// Phase 6: MISSED kontrolü gecikmesi (dakika) — 15, 30 veya 60.
+  @override
+  @JsonKey()
+  final int missedGraceMinutes;
+
   @override
   String toString() {
-    return 'NotificationPrefs(localEnabled: $localEnabled, fcmEnabled: $fcmEnabled, defaultSnoozeMinutes: $defaultSnoozeMinutes, language: $language, speechRate: $speechRate)';
+    return 'NotificationPrefs(localEnabled: $localEnabled, fcmEnabled: $fcmEnabled, defaultSnoozeMinutes: $defaultSnoozeMinutes, language: $language, speechRate: $speechRate, missedCheckEnabled: $missedCheckEnabled, notifyCaregiverOnMissed: $notifyCaregiverOnMissed, missedGraceMinutes: $missedGraceMinutes)';
   }
 
   @override
@@ -494,7 +557,16 @@ class _$NotificationPrefsImpl implements _NotificationPrefs {
             (identical(other.language, language) ||
                 other.language == language) &&
             (identical(other.speechRate, speechRate) ||
-                other.speechRate == speechRate));
+                other.speechRate == speechRate) &&
+            (identical(other.missedCheckEnabled, missedCheckEnabled) ||
+                other.missedCheckEnabled == missedCheckEnabled) &&
+            (identical(
+                  other.notifyCaregiverOnMissed,
+                  notifyCaregiverOnMissed,
+                ) ||
+                other.notifyCaregiverOnMissed == notifyCaregiverOnMissed) &&
+            (identical(other.missedGraceMinutes, missedGraceMinutes) ||
+                other.missedGraceMinutes == missedGraceMinutes));
   }
 
   @override
@@ -505,6 +577,9 @@ class _$NotificationPrefsImpl implements _NotificationPrefs {
     defaultSnoozeMinutes,
     language,
     speechRate,
+    missedCheckEnabled,
+    notifyCaregiverOnMissed,
+    missedGraceMinutes,
   );
 
   /// Create a copy of NotificationPrefs
@@ -526,6 +601,9 @@ abstract class _NotificationPrefs implements NotificationPrefs {
     final int defaultSnoozeMinutes,
     final String language,
     final double speechRate,
+    final bool missedCheckEnabled,
+    final bool notifyCaregiverOnMissed,
+    final int missedGraceMinutes,
   }) = _$NotificationPrefsImpl;
 
   @override
@@ -540,6 +618,18 @@ abstract class _NotificationPrefs implements NotificationPrefs {
   /// TTS konuşma hızı: 0.5 (yavaş) — 2.0 (hızlı). Varsayılan: 1.0
   @override
   double get speechRate;
+
+  /// Phase 6: Grace süresi sonunda MISSED kontrolü çalışsın mı?
+  @override
+  bool get missedCheckEnabled;
+
+  /// Phase 6: MISSED olduğunda bakıcıya escalationEvents yazılsın mı?
+  @override
+  bool get notifyCaregiverOnMissed;
+
+  /// Phase 6: MISSED kontrolü gecikmesi (dakika) — 15, 30 veya 60.
+  @override
+  int get missedGraceMinutes;
 
   /// Create a copy of NotificationPrefs
   /// with the given fields replaced by the non-null parameter values.
@@ -558,6 +648,12 @@ mixin _$CaregiverContact {
   /// CLAUDE.md Kural 7: Bu alan false iken hiçbir bakıcı bildirimi gönderilemez.
   bool get consentGiven => throw _privateConstructorUsedError;
 
+  /// Bakıcının Firebase Auth UID — escalationEvents sorgusu için zorunlu.
+  String? get linkedCaregiverUid => throw _privateConstructorUsedError;
+
+  /// İleride hibrit FCM için (Spark relay listener yeterli).
+  String? get fcmToken => throw _privateConstructorUsedError;
+
   /// Create a copy of CaregiverContact
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -572,7 +668,14 @@ abstract class $CaregiverContactCopyWith<$Res> {
     $Res Function(CaregiverContact) then,
   ) = _$CaregiverContactCopyWithImpl<$Res, CaregiverContact>;
   @useResult
-  $Res call({String name, String? phone, String? email, bool consentGiven});
+  $Res call({
+    String name,
+    String? phone,
+    String? email,
+    bool consentGiven,
+    String? linkedCaregiverUid,
+    String? fcmToken,
+  });
 }
 
 /// @nodoc
@@ -594,6 +697,8 @@ class _$CaregiverContactCopyWithImpl<$Res, $Val extends CaregiverContact>
     Object? phone = freezed,
     Object? email = freezed,
     Object? consentGiven = null,
+    Object? linkedCaregiverUid = freezed,
+    Object? fcmToken = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -613,6 +718,14 @@ class _$CaregiverContactCopyWithImpl<$Res, $Val extends CaregiverContact>
                 ? _value.consentGiven
                 : consentGiven // ignore: cast_nullable_to_non_nullable
                       as bool,
+            linkedCaregiverUid: freezed == linkedCaregiverUid
+                ? _value.linkedCaregiverUid
+                : linkedCaregiverUid // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            fcmToken: freezed == fcmToken
+                ? _value.fcmToken
+                : fcmToken // ignore: cast_nullable_to_non_nullable
+                      as String?,
           )
           as $Val,
     );
@@ -628,7 +741,14 @@ abstract class _$$CaregiverContactImplCopyWith<$Res>
   ) = __$$CaregiverContactImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call({String name, String? phone, String? email, bool consentGiven});
+  $Res call({
+    String name,
+    String? phone,
+    String? email,
+    bool consentGiven,
+    String? linkedCaregiverUid,
+    String? fcmToken,
+  });
 }
 
 /// @nodoc
@@ -649,6 +769,8 @@ class __$$CaregiverContactImplCopyWithImpl<$Res>
     Object? phone = freezed,
     Object? email = freezed,
     Object? consentGiven = null,
+    Object? linkedCaregiverUid = freezed,
+    Object? fcmToken = freezed,
   }) {
     return _then(
       _$CaregiverContactImpl(
@@ -668,6 +790,14 @@ class __$$CaregiverContactImplCopyWithImpl<$Res>
             ? _value.consentGiven
             : consentGiven // ignore: cast_nullable_to_non_nullable
                   as bool,
+        linkedCaregiverUid: freezed == linkedCaregiverUid
+            ? _value.linkedCaregiverUid
+            : linkedCaregiverUid // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        fcmToken: freezed == fcmToken
+            ? _value.fcmToken
+            : fcmToken // ignore: cast_nullable_to_non_nullable
+                  as String?,
       ),
     );
   }
@@ -681,6 +811,8 @@ class _$CaregiverContactImpl implements _CaregiverContact {
     this.phone,
     this.email,
     this.consentGiven = false,
+    this.linkedCaregiverUid,
+    this.fcmToken,
   });
 
   @override
@@ -695,9 +827,17 @@ class _$CaregiverContactImpl implements _CaregiverContact {
   @JsonKey()
   final bool consentGiven;
 
+  /// Bakıcının Firebase Auth UID — escalationEvents sorgusu için zorunlu.
+  @override
+  final String? linkedCaregiverUid;
+
+  /// İleride hibrit FCM için (Spark relay listener yeterli).
+  @override
+  final String? fcmToken;
+
   @override
   String toString() {
-    return 'CaregiverContact(name: $name, phone: $phone, email: $email, consentGiven: $consentGiven)';
+    return 'CaregiverContact(name: $name, phone: $phone, email: $email, consentGiven: $consentGiven, linkedCaregiverUid: $linkedCaregiverUid, fcmToken: $fcmToken)';
   }
 
   @override
@@ -709,12 +849,23 @@ class _$CaregiverContactImpl implements _CaregiverContact {
             (identical(other.phone, phone) || other.phone == phone) &&
             (identical(other.email, email) || other.email == email) &&
             (identical(other.consentGiven, consentGiven) ||
-                other.consentGiven == consentGiven));
+                other.consentGiven == consentGiven) &&
+            (identical(other.linkedCaregiverUid, linkedCaregiverUid) ||
+                other.linkedCaregiverUid == linkedCaregiverUid) &&
+            (identical(other.fcmToken, fcmToken) ||
+                other.fcmToken == fcmToken));
   }
 
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, name, phone, email, consentGiven);
+  int get hashCode => Object.hash(
+    runtimeType,
+    name,
+    phone,
+    email,
+    consentGiven,
+    linkedCaregiverUid,
+    fcmToken,
+  );
 
   /// Create a copy of CaregiverContact
   /// with the given fields replaced by the non-null parameter values.
@@ -734,6 +885,8 @@ abstract class _CaregiverContact implements CaregiverContact {
     final String? phone,
     final String? email,
     final bool consentGiven,
+    final String? linkedCaregiverUid,
+    final String? fcmToken,
   }) = _$CaregiverContactImpl;
 
   @override
@@ -746,6 +899,14 @@ abstract class _CaregiverContact implements CaregiverContact {
   /// CLAUDE.md Kural 7: Bu alan false iken hiçbir bakıcı bildirimi gönderilemez.
   @override
   bool get consentGiven;
+
+  /// Bakıcının Firebase Auth UID — escalationEvents sorgusu için zorunlu.
+  @override
+  String? get linkedCaregiverUid;
+
+  /// İleride hibrit FCM için (Spark relay listener yeterli).
+  @override
+  String? get fcmToken;
 
   /// Create a copy of CaregiverContact
   /// with the given fields replaced by the non-null parameter values.
