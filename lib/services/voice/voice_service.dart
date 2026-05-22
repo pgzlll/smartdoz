@@ -8,6 +8,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import '../../domain/entities/reminder.dart';
 import '../../domain/entities/voice_intent.dart';
+import '../../domain/services/voice_readout_policy.dart';
 
 /// STT + TTS işlemlerini asenkron olarak yöneten singleton servis.
 /// UI donmasını önlemek için tüm işlemler await ile yönetilir.
@@ -253,46 +254,116 @@ class VoiceService {
 
   // ── TTS ─────────────────────────────────────────────────────────────────────
 
-  Future<void> speak(String text) async {
+  Future<void> speak(String text, {double? speechRate}) async {
     if (!_ttsInitialized) await _initTts();
     await _tts.stop();
+    if (speechRate != null) {
+      await _tts.setSpeechRate(speechRate.clamp(0.1, 1.0));
+    }
     await _tts.speak(text);
   }
 
+  Future<void> _speakAtRate(String text, double rate) async {
+    await speak(text, speechRate: rate);
+  }
+
+  /// Yaklaşan sesli okuma öncelikli dozları kısa özetler (ekran açılışı).
+  Future<void> readProactiveVoiceReadout({
+    required List<Reminder> reminders,
+    required Set<String> voiceReadoutMedIds,
+    required DateTime Function(Reminder) effectiveDue,
+  }) async {
+    final due = VoiceReadoutPolicy.dueForProactiveReadout(
+      reminders: reminders,
+      voiceReadoutMedIds: voiceReadoutMedIds,
+      effectiveDue: effectiveDue,
+    );
+    if (due.isEmpty) return;
+
+    final buffer = StringBuffer('Sesli okuma hatırlatması. ');
+    for (final r in due) {
+      final when = effectiveDue(r);
+      final clock = DateTime.now();
+      final late = when.isBefore(clock);
+      buffer.write(
+        late
+            ? '${r.medicationName}, ${r.dosage}, planlanan saat ${_formatTime(when)}, süresi geçmiş. '
+            : '${r.medicationName}, ${r.dosage}, saat ${_formatTime(when)}. ',
+      );
+    }
+    await _speakAtRate(buffer.toString(), VoiceReadoutPolicy.readoutSpeechRate);
+    await setSpeechRate(VoiceReadoutPolicy.defaultSpeechRate);
+  }
+
   /// Bugünkü tüm hatırlatıcıları TTS ile sesli okur.
-  /// ACKED (alınmış), SNOOZED (ertelenmiş), MISSED (kaçırılmış),
-  /// PENDING/NOTIFIED (bekleyen) gruplandırılır.
-  Future<void> readRemindersAloud(List<Reminder> reminders) async {
+  /// [voiceReadoutMedIds]: Phase 9 onaylı ilaçlar önce ve daha yavaş okunur.
+  Future<void> readRemindersAloud(
+    List<Reminder> reminders, {
+    Set<String> voiceReadoutMedIds = const {},
+    DateTime Function(Reminder)? effectiveDue,
+  }) async {
     if (!_ttsInitialized) await _initTts();
     await _tts.stop();
 
+    final dueFn = effectiveDue ?? (r) => r.plannedAt;
     final now = DateTime.now();
     final today = reminders
-        .where((r) =>
-            r.plannedAt.day == now.day &&
-            r.plannedAt.month == now.month &&
-            r.plannedAt.year == now.year)
+        .where((r) {
+          final d = dueFn(r);
+          return d.day == now.day &&
+              d.month == now.month &&
+              d.year == now.year;
+        })
         .toList()
-      ..sort((a, b) => a.plannedAt.compareTo(b.plannedAt));
+      ..sort((a, b) => dueFn(a).compareTo(dueFn(b)));
 
     if (today.isEmpty) {
       await _tts.speak('Bugün için kayıtlı ilaç hatırlatıcısı bulunmuyor.');
       return;
     }
 
-    final buffer = StringBuffer();
-
-    final pending = today.where((r) =>
-        r.status == ReminderStatus.pending ||
-        r.status == ReminderStatus.notified).toList();
-    final snoozed = today.where((r) => r.status == ReminderStatus.snoozed).toList();
+    final pending = today
+        .where(
+          (r) =>
+              r.status == ReminderStatus.pending ||
+              r.status == ReminderStatus.notified,
+        )
+        .toList();
+    final snoozed =
+        today.where((r) => r.status == ReminderStatus.snoozed).toList();
     final acked = today.where((r) => r.status == ReminderStatus.acked).toList();
-    final missed = today.where((r) => r.status == ReminderStatus.missed).toList();
+    final missed =
+        today.where((r) => r.status == ReminderStatus.missed).toList();
 
-    if (pending.isNotEmpty) {
-      buffer.write('Bekleyen dozlarınız: ');
-      for (final r in pending) {
-        buffer.write('${r.medicationName}, ${r.dosage}, saat ${_formatTime(r.plannedAt)}. ');
+    final priorityPending = pending
+        .where((r) => voiceReadoutMedIds.contains(r.medId))
+        .toList();
+    final regularPending = pending
+        .where((r) => !voiceReadoutMedIds.contains(r.medId))
+        .toList();
+
+    if (priorityPending.isNotEmpty) {
+      final priorityBuf = StringBuffer(
+        'Öncelikli sesli okuma ilaçlarınız, bekleyen dozlar: ',
+      );
+      for (final r in priorityPending) {
+        priorityBuf.write(
+          '${r.medicationName}, ${r.dosage}, saat ${_formatTime(dueFn(r))}. ',
+        );
+      }
+      await _speakAtRate(
+        priorityBuf.toString(),
+        VoiceReadoutPolicy.readoutSpeechRate,
+      );
+    }
+
+    final buffer = StringBuffer();
+    if (regularPending.isNotEmpty) {
+      buffer.write('Diğer bekleyen dozlarınız: ');
+      for (final r in regularPending) {
+        buffer.write(
+          '${r.medicationName}, ${r.dosage}, saat ${_formatTime(dueFn(r))}. ',
+        );
       }
     }
     if (snoozed.isNotEmpty) {
@@ -307,17 +378,28 @@ class VoiceService {
     if (acked.isNotEmpty) {
       buffer.write('Aldığınız dozlar: ');
       for (final r in acked) {
-        buffer.write('${r.medicationName}, saat ${_formatTime(r.plannedAt)}. ');
+        buffer.write(
+          '${r.medicationName}, saat ${_formatTime(dueFn(r))}. ',
+        );
       }
     }
     if (missed.isNotEmpty) {
       buffer.write('Kaçırılan dozlar: ');
       for (final r in missed) {
-        buffer.write('${r.medicationName}, saat ${_formatTime(r.plannedAt)}. ');
+        buffer.write(
+          '${r.medicationName}, saat ${_formatTime(dueFn(r))}. ',
+        );
       }
     }
 
-    await _tts.speak(buffer.toString());
+    if (buffer.isNotEmpty) {
+      await _speakAtRate(
+        buffer.toString(),
+        VoiceReadoutPolicy.defaultSpeechRate,
+      );
+    } else if (priorityPending.isEmpty) {
+      await _tts.speak('Bugün için bekleyen doz bulunmuyor.');
+    }
   }
 
   /// "18:20" → TTS için "18:20" yazılır; TTS motoru bunu "on sekiz yirmi" okur.

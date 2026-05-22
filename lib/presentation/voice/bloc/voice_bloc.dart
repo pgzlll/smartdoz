@@ -6,8 +6,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../domain/entities/medication.dart';
 import '../../../domain/entities/reminder.dart';
 import '../../../domain/entities/voice_intent.dart';
+import '../../../domain/repositories/auth_repository.dart';
 import '../../../domain/repositories/medication_repository.dart';
 import '../../../domain/repositories/reminder_repository.dart';
+import '../../../domain/services/voice_readout_policy.dart';
+import '../../../domain/usecases/personalization/get_voice_readout_med_ids_use_case.dart';
+import '../../../domain/usecases/personalization/watch_voice_readout_med_ids_use_case.dart';
 import '../../../domain/usecases/stock/decrement_stock_use_case.dart';
 import '../../../services/notification/local_notification_service.dart';
 import '../../../services/voice/voice_service.dart';
@@ -22,13 +26,20 @@ class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
     required DecrementStockUseCase decrementStock,
     required LocalNotificationService notificationService,
     required FirebaseAuth firebaseAuth,
+    required AuthRepository authRepository,
+    required GetVoiceReadoutMedIdsUseCase getVoiceReadoutMedIds,
+    required WatchVoiceReadoutMedIdsUseCase watchVoiceReadoutMedIds,
   })  : _voice = voiceService,
         _reminderRepo = reminderRepository,
         _medicationRepo = medicationRepository,
         _decrementStock = decrementStock,
         _notifications = notificationService,
         _auth = firebaseAuth,
+        _authRepo = authRepository,
+        _getVoiceReadout = getVoiceReadoutMedIds,
+        _watchVoiceReadout = watchVoiceReadoutMedIds,
         super(const VoiceInitial()) {
+    on<VoiceStarted>(_onStarted);
     on<VoiceListenRequested>(_onListenRequested);
     on<VoiceListenStopped>(_onListenStopped);
     on<VoiceSoundLevelChanged>(_onSoundLevelChanged);
@@ -44,10 +55,16 @@ class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
   final DecrementStockUseCase _decrementStock;
   final LocalNotificationService _notifications;
   final FirebaseAuth _auth;
+  final AuthRepository _authRepo;
+  final GetVoiceReadoutMedIdsUseCase _getVoiceReadout;
+  final WatchVoiceReadoutMedIdsUseCase _watchVoiceReadout;
 
   VoiceResult? _pendingResult;
   List<Reminder> _todayReminders = [];
   List<Medication> _medications = [];
+  Set<String> _voiceReadoutMedIds = {};
+  StreamSubscription<Set<String>>? _voiceReadoutSub;
+  bool _proactiveReadDone = false;
 
   // ── Hatırlatıcı seçimi ─────────────────────────────────────────────────────
 
@@ -93,10 +110,13 @@ class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
         return r.status == ReminderStatus.notified ||
             r.status == ReminderStatus.pending ||
             r.status == ReminderStatus.snoozed;
-      }).toList()
-        ..sort((a, b) => _effectiveDue(a).compareTo(_effectiveDue(b)));
+      }).toList();
 
-      return active;
+      return VoiceReadoutPolicy.prioritizeReminders(
+        reminders: active,
+        voiceReadoutMedIds: _voiceReadoutMedIds,
+        effectiveDue: _effectiveDue,
+      );
     } catch (_) {
       return [];
     }
@@ -141,7 +161,59 @@ class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
     ));
   }
 
+  Future<void> _applyUserSpeechRate() async {
+    final user = await _authRepo.getCurrentUser();
+    final rate = user?.notificationPrefs.speechRate ?? 1.0;
+    final ttsRate = (rate * VoiceReadoutPolicy.defaultSpeechRate).clamp(0.1, 1.0);
+    await _voice.setSpeechRate(ttsRate);
+  }
+
+  /// Yaklaşan sesli okuma dozlarını okur; okunan doz sayısını döndürür.
+  Future<int> _maybeProactiveVoiceReadout() async {
+    if (_proactiveReadDone || _voiceReadoutMedIds.isEmpty) return 0;
+    final reminders = await _getTodayReminders();
+    final due = VoiceReadoutPolicy.dueForProactiveReadout(
+      reminders: reminders,
+      voiceReadoutMedIds: _voiceReadoutMedIds,
+      effectiveDue: _effectiveDue,
+    );
+    if (due.isEmpty) return 0;
+    _proactiveReadDone = true;
+    await _voice.readProactiveVoiceReadout(
+      reminders: reminders,
+      voiceReadoutMedIds: _voiceReadoutMedIds,
+      effectiveDue: _effectiveDue,
+    );
+    return due.length;
+  }
+
   // ── Handlers ────────────────────────────────────────────────────────────────
+
+  Future<void> _onStarted(VoiceStarted event, Emitter<VoiceState> emit) async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) {
+      emit(const VoiceInitial());
+      return;
+    }
+
+    await _voiceReadoutSub?.cancel();
+    _voiceReadoutMedIds = await _getVoiceReadout(uid);
+    _voiceReadoutSub = _watchVoiceReadout(uid).listen((ids) {
+      _voiceReadoutMedIds = ids;
+    });
+
+    await _applyUserSpeechRate();
+    emit(VoiceSessionReady(voiceReadoutMedIds: _voiceReadoutMedIds));
+    final proactiveCount = await _maybeProactiveVoiceReadout();
+    if (proactiveCount > 0) {
+      emit(
+        VoiceSessionReady(
+          voiceReadoutMedIds: _voiceReadoutMedIds,
+          proactiveReadCount: proactiveCount,
+        ),
+      );
+    }
+  }
 
   Future<void> _onListenRequested(
     VoiceListenRequested event,
@@ -265,7 +337,12 @@ class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
     if (result.intent == VoiceIntent.readReminders) {
       emit(const VoiceReadingReminders());
       final reminders = await _getTodayReminders();
-      await _voice.readRemindersAloud(reminders);
+      await _voice.readRemindersAloud(
+        reminders,
+        voiceReadoutMedIds: _voiceReadoutMedIds,
+        effectiveDue: _effectiveDue,
+      );
+      await _applyUserSpeechRate();
       emit(VoiceActionExecuted(
         intent: result.intent,
         transcription: result.transcription,
@@ -306,12 +383,23 @@ class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
     }
 
     final nextReminder = active.first;
+    final readoutHint = VoiceReadoutPolicy.isVoiceReadoutEnabled(
+      nextReminder.medId,
+      _voiceReadoutMedIds,
+    );
 
     if (result.intent == VoiceIntent.taken || result.intent == VoiceIntent.skipped) {
       _pendingResult = result;
+      final prefix = readoutHint ? 'Sesli okuma öncelikli ilaç. ' : '';
       final prompt =
-          '${nextReminder.medicationName} için ${_voice.confirmationPromptFor(result.intent)}';
-      await _voice.speak(prompt);
+          '$prefix${nextReminder.medicationName} için ${_voice.confirmationPromptFor(result.intent)}';
+      await _voice.speak(
+        prompt,
+        speechRate: readoutHint
+            ? VoiceReadoutPolicy.readoutSpeechRate
+            : null,
+      );
+      await _applyUserSpeechRate();
       emit(VoiceConfirmationPending(
         intent: result.intent,
         transcription: result.transcription,
@@ -365,11 +453,16 @@ class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
     _pendingResult = null;
     _todayReminders = [];
     _medications = [];
-    emit(const VoiceInitial());
+    if (_voiceReadoutMedIds.isEmpty) {
+      emit(const VoiceInitial());
+    } else {
+      emit(VoiceSessionReady(voiceReadoutMedIds: _voiceReadoutMedIds));
+    }
   }
 
   @override
   Future<void> close() async {
+    await _voiceReadoutSub?.cancel();
     await _voice.cancelListening();
     return super.close();
   }

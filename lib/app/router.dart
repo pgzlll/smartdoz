@@ -10,6 +10,8 @@ import '../presentation/ai_summary/ai_summary_screen.dart';
 import '../presentation/ai_summary/bloc/ai_summary_bloc.dart';
 import '../presentation/analytics/adherence_dashboard_screen.dart';
 import '../presentation/analytics/bloc/analytics_cubit.dart';
+import '../presentation/personalization/personalization_suggestions_screen.dart';
+import '../presentation/personalization/bloc/personalization_cubit.dart';
 import '../presentation/auth/bloc/auth_bloc.dart';
 import '../presentation/auth/login_screen.dart';
 import '../presentation/auth/register_screen.dart';
@@ -218,6 +220,18 @@ GoRouter createRouter(AuthBloc authBloc) {
           return BlocProvider(
             create: (_) => sl<AnalyticsCubit>(),
             child: AdherenceDashboardScreen(uid: uid),
+          );
+        },
+      ),
+
+      // ── Akıllı Öneriler (Phase 9) ─────────────────────────────────────────
+      GoRoute(
+        path: '/personalization',
+        builder: (context, state) {
+          final uid = (authBloc.state as AuthAuthenticated).user.uid;
+          return BlocProvider(
+            create: (_) => sl<PersonalizationCubit>()..start(uid),
+            child: const PersonalizationSuggestionsScreen(),
           );
         },
       ),

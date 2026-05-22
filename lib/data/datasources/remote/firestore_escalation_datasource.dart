@@ -58,4 +58,43 @@ class FirestoreEscalationDatasource {
     await ref.set(model.toFirestore());
     return model;
   }
+
+  Future<bool> hasRecentEscalationForReason({
+    required String patientUid,
+    required EscalationReason reason,
+    required Duration within,
+  }) async {
+    final since = DateTime.now().subtract(within);
+    final snap = await _ref
+        .where('uid', isEqualTo: patientUid)
+        .where('reason', isEqualTo: EscalationEventModel.reasonToStorage(reason))
+        .where('triggeredAt', isGreaterThan: Timestamp.fromDate(since))
+        .limit(1)
+        .get();
+    return snap.docs.isNotEmpty;
+  }
+
+  Future<EscalationEventModel> createPatternEscalation({
+    required String patientUid,
+    required String caregiverUid,
+    required EscalationReason reason,
+    int? consecutiveMissed,
+    double? adherenceRate,
+  }) async {
+    final now = DateTime.now();
+    final ref = _ref.doc();
+    final model = EscalationEventModel(
+      id: ref.id,
+      uid: patientUid,
+      triggeredAt: now,
+      reason: reason,
+      notifiedCaregiverUid: caregiverUid,
+      consecutiveMissed: consecutiveMissed,
+      adherenceRate: adherenceRate,
+      caregiverNotified: true,
+      notifiedAt: now,
+    );
+    await ref.set(model.toFirestore());
+    return model;
+  }
 }

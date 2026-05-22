@@ -48,3 +48,8 @@ final class VoiceActionRejected extends VoiceEvent {
 final class VoiceReset extends VoiceEvent {
   const VoiceReset();
 }
+
+/// Sesli asistan açıldı — Phase 9 sesli okuma tercihlerini yükle.
+final class VoiceStarted extends VoiceEvent {
+  const VoiceStarted();
+}

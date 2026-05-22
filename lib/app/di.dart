@@ -12,6 +12,7 @@ import '../data/datasources/remote/firestore_medication_datasource.dart';
 import '../data/datasources/remote/firestore_ocr_datasource.dart';
 import '../data/datasources/remote/firestore_reminder_datasource.dart';
 import '../data/datasources/remote/firestore_escalation_datasource.dart';
+import '../data/datasources/remote/firestore_personalization_datasource.dart';
 import '../data/datasources/remote/firestore_caregiver_link_datasource.dart';
 import '../data/datasources/remote/firestore_user_datasource.dart';
 import '../data/repositories/auth_repository_impl.dart';
@@ -21,9 +22,11 @@ import '../data/repositories/dose_event_repository_impl.dart';
 import '../data/repositories/medication_repository_impl.dart';
 import '../data/repositories/reminder_repository_impl.dart';
 import '../data/repositories/escalation_repository_impl.dart';
+import '../data/repositories/personalization_repository_impl.dart';
 import '../data/repositories/caregiver_link_repository_impl.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../domain/repositories/escalation_repository.dart';
+import '../domain/repositories/personalization_repository.dart';
 import '../domain/repositories/caregiver_link_repository.dart';
 import '../domain/repositories/analytics_repository.dart';
 import '../domain/repositories/interaction_repository.dart';
@@ -35,6 +38,15 @@ import '../domain/usecases/ai_summary/get_medication_summary_use_case.dart';
 import '../domain/usecases/analytics/get_adherence_metrics_use_case.dart';
 import '../domain/usecases/analytics/mirror_daily_rollups_use_case.dart';
 import '../domain/usecases/analytics/watch_adherence_metrics_use_case.dart';
+import '../domain/usecases/personalization/confirm_secondary_reminder_suggestion_use_case.dart';
+import '../domain/usecases/personalization/confirm_time_shift_suggestion_use_case.dart';
+import '../domain/usecases/personalization/confirm_voice_readout_suggestion_use_case.dart';
+import '../domain/usecases/personalization/dismiss_personalization_suggestion_use_case.dart';
+import '../domain/usecases/personalization/evaluate_pattern_escalations_use_case.dart';
+import '../domain/usecases/personalization/evaluate_personalization_suggestions_use_case.dart';
+import '../domain/usecases/personalization/watch_personalization_params_use_case.dart';
+import '../domain/usecases/personalization/get_voice_readout_med_ids_use_case.dart';
+import '../domain/usecases/personalization/watch_voice_readout_med_ids_use_case.dart';
 import '../domain/usecases/ai_summary/summarize_prospectus_use_case.dart';
 import '../domain/usecases/auth/get_auth_state_use_case.dart';
 import '../domain/usecases/auth/register_use_case.dart';
@@ -57,6 +69,7 @@ import '../domain/ports/missed_check_port.dart';
 import '../domain/usecases/stock/decrement_stock_use_case.dart';
 import '../presentation/ai_summary/bloc/ai_summary_bloc.dart';
 import '../presentation/analytics/bloc/analytics_cubit.dart';
+import '../presentation/personalization/bloc/personalization_cubit.dart';
 import '../presentation/auth/bloc/auth_bloc.dart';
 import '../presentation/interactions/bloc/interaction_bloc.dart';
 import '../presentation/medications/bloc/medication_bloc.dart';
@@ -69,6 +82,7 @@ import '../services/notification/notification_scheduler.dart';
 import '../services/notification/caregiver_escalation_listener.dart';
 import '../services/background/missed_check_scheduler.dart';
 import '../services/phase6/phase6_coordinator.dart';
+import '../services/phase9/phase9_coordinator.dart';
 import '../services/ocr/ml_kit_ocr_service.dart';
 import '../services/stock/stock_notification_service.dart';
 import '../services/voice/voice_service.dart';
@@ -108,6 +122,9 @@ Future<void> setupDependencies() async {
   sl.registerLazySingleton<FirestoreEscalationDatasource>(
     () => FirestoreEscalationDatasource(firestore: sl()),
   );
+  sl.registerLazySingleton<FirestorePersonalizationDatasource>(
+    () => FirestorePersonalizationDatasource(firestore: sl()),
+  );
   sl.registerLazySingleton<FirestoreCaregiverLinkDatasource>(
     () => FirestoreCaregiverLinkDatasource(firestore: sl()),
   );
@@ -146,6 +163,9 @@ Future<void> setupDependencies() async {
   sl.registerLazySingleton<CaregiverLinkRepository>(
     () => CaregiverLinkRepositoryImpl(datasource: sl()),
   );
+  sl.registerLazySingleton<PersonalizationRepository>(
+    () => PersonalizationRepositoryImpl(datasource: sl()),
+  );
 
   // ── Services ───────────────────────────────────────────────────────────────
   sl.registerLazySingleton<LocalNotificationService>(
@@ -173,6 +193,12 @@ Future<void> setupDependencies() async {
       missedCheckScheduler: sl(),
       caregiverListener: sl(),
       reconcileMissed: sl(),
+    ),
+  );
+  sl.registerLazySingleton<Phase9Coordinator>(
+    () => Phase9Coordinator(
+      evaluateSuggestions: sl(),
+      evaluateEscalations: sl(),
     ),
   );
   sl.registerLazySingleton<AnalyticsFilterStore>(
@@ -225,6 +251,37 @@ Future<void> setupDependencies() async {
   sl.registerFactory(() => GetAdherenceMetricsUseCase(sl()));
   sl.registerFactory(() => WatchAdherenceMetricsUseCase(sl()));
   sl.registerFactory(() => MirrorDailyRollupsUseCase(sl()));
+
+  // ── Personalization Use Cases (Phase 9) ───────────────────────────────────
+  sl.registerFactory(() => WatchPersonalizationParamsUseCase(sl()));
+  sl.registerFactory(() => EvaluatePersonalizationSuggestionsUseCase(
+        personalizationRepository: sl(),
+        analyticsRepository: sl(),
+      ));
+  sl.registerFactory(() => EvaluatePatternEscalationsUseCase(
+        personalizationRepository: sl(),
+        analyticsRepository: sl(),
+        escalationRepository: sl(),
+        authRepository: sl(),
+      ));
+  sl.registerFactory(
+    () => ConfirmTimeShiftSuggestionUseCase(
+      personalizationRepository: sl(),
+      medicationRepository: sl(),
+      notificationScheduler: sl(),
+    ),
+  );
+  sl.registerFactory(
+    () => ConfirmSecondaryReminderSuggestionUseCase(
+      personalizationRepository: sl(),
+      medicationRepository: sl(),
+      notificationScheduler: sl(),
+    ),
+  );
+  sl.registerFactory(() => ConfirmVoiceReadoutSuggestionUseCase(sl()));
+  sl.registerFactory(() => DismissPersonalizationSuggestionUseCase(sl()));
+  sl.registerFactory(() => GetVoiceReadoutMedIdsUseCase(sl()));
+  sl.registerFactory(() => WatchVoiceReadoutMedIdsUseCase(sl()));
 
   // ── OCR Services ─────────────────────────────────────────────────────────────
   sl.registerSingleton<MlKitOcrService>(MlKitOcrService.instance);
@@ -310,6 +367,9 @@ Future<void> setupDependencies() async {
       decrementStock: sl(),
       notificationService: sl(),
       firebaseAuth: sl(),
+      authRepository: sl(),
+      getVoiceReadoutMedIds: sl(),
+      watchVoiceReadoutMedIds: sl(),
     ),
   );
 
@@ -319,6 +379,19 @@ Future<void> setupDependencies() async {
       watchAdherence: sl(),
       mirrorDailyRollups: sl(),
       filterStore: sl(),
+    ),
+  );
+
+  // ── Personalization Cubit (Phase 9) ───────────────────────────────────────
+  sl.registerFactory(
+    () => PersonalizationCubit(
+      watchParams: sl(),
+      evaluateSuggestions: sl(),
+      confirmTimeShift: sl(),
+      confirmSecondary: sl(),
+      confirmVoice: sl(),
+      dismiss: sl(),
+      medicationRepository: sl(),
     ),
   );
 }

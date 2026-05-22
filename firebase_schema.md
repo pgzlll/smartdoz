@@ -253,17 +253,36 @@ Document ID format: `{uid}_{YYYY-MM-DD}`
   voiceReadoutSuggestions: {
     [medId: string]: boolean
   },
+  appliedTimeShifts: {
+    [medId: string]: number           // onaylanmış kaydırma (dakika)
+  },
+  appliedSecondaryReminders: {
+    [medId: string]: boolean
+  },
+  appliedVoiceReadout: {
+    [medId: string]: boolean
+  },
+  dismissedSuggestions: {
+    [medId: string]: string[]         // reddedilen öneri anahtarları
+  },
   escalationSettings: {
     enabled:              boolean,
     consecutiveMissedThreshold: number,  // e.g. 3
     lowAdherenceThreshold:      number,  // e.g. 0.5 (50%)
     caregiverRef:         string | null  // users/{uid}.caregiverContact reference
   },
+  lastEvaluatedAt: Timestamp,
   lastUpdated:    Timestamp
 }
 ```
 
-**Application rule:** All `suggested*` fields are presented as user-facing suggestions only. No change is applied until user explicitly confirms. Module 2 reads applied (confirmed) shifts, not raw suggestions.
+**Application rule:** All `suggested*` fields are presented as user-facing suggestions only. No change is applied until user explicitly confirms. Module 2 reads applied (confirmed) shifts via güncellenmiş `medications.usageTimes` ve `schedules.secondaryReminderEnabled`, not raw suggestions. Module 5 (sesli asistan) yalnızca `appliedVoiceReadout` alanını okur — öneri alanları (`voiceReadoutSuggestions`) asla otomatik uygulanmaz.
+
+**schedules/ (Phase 9 onay sonrası):**
+```
+secondaryReminderEnabled: boolean,
+secondaryReminderLeadMinutes: number   // varsayılan 15
+```
 
 ---
 

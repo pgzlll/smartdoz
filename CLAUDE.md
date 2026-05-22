@@ -458,4 +458,4 @@ or personalization logic — is subject to these non-negotiable policies:
 | 6 — Caregiver + MISSED pipeline (Firestore relay) | `feature/notifications` | ⬜ Not started |
 | 7 — Analytics (client aggregation) | `feature/analytics` | ⬜ Not started |
 | 8 — Voice Assistant | `feature/voice` | ⬜ Not started |
-| 9 — Personalization (client suggestions; escalation reuse Phase 6) | `feature/smart-features` | ⬜ Not started |
+| 9 — Personalization (client suggestions; escalation reuse Phase 6) | `feature/smart-features` | 🔵 In Progress |

@@ -117,6 +117,31 @@ class _FakeEscalationRepo implements EscalationRepository {
   @override
   Stream<List<EscalationEvent>> watchForCaregiver(String caregiverUid) =>
       const Stream.empty();
+
+  @override
+  Future<EscalationEvent> createPatternEscalation({
+    required String patientUid,
+    required String caregiverUid,
+    required EscalationReason reason,
+    int? consecutiveMissed,
+    double? adherenceRate,
+  }) async =>
+      EscalationEvent(
+        id: 'pattern',
+        uid: patientUid,
+        triggeredAt: DateTime.now(),
+        reason: reason,
+        notifiedCaregiverUid: caregiverUid,
+        caregiverNotified: true,
+      );
+
+  @override
+  Future<bool> hasRecentEscalationForReason({
+    required String patientUid,
+    required EscalationReason reason,
+    required Duration within,
+  }) async =>
+      false;
 }
 
 void main() {

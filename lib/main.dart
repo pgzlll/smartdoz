@@ -15,6 +15,7 @@ import 'presentation/auth/bloc/auth_bloc.dart';
 import 'services/background/missed_reminder_task.dart';
 import 'services/notification/local_notification_service.dart';
 import 'services/phase6/phase6_coordinator.dart';
+import 'services/phase9/phase9_coordinator.dart';
 import 'domain/usecases/reminders/reconcile_missed_reminders_use_case.dart';
 import 'package:workmanager/workmanager.dart';
 
@@ -120,6 +121,7 @@ class _SmartDozAppState extends State<SmartDozApp> with WidgetsBindingObserver {
     final authState = authBloc.state;
     if (authState is AuthAuthenticated) {
       await sl<ReconcileMissedRemindersUseCase>()();
+      await sl<Phase9Coordinator>().runEvaluation(uid: authState.user.uid);
     }
   }
 
@@ -134,11 +136,13 @@ class _SmartDozAppState extends State<SmartDozApp> with WidgetsBindingObserver {
 
           return BlocListener<AuthBloc, AuthState>(
             listener: (context, state) async {
-              final coordinator = sl<Phase6Coordinator>();
+              final phase6 = sl<Phase6Coordinator>();
+              final phase9 = sl<Phase9Coordinator>();
               if (state is AuthAuthenticated) {
-                await coordinator.onUserAuthenticated(state.user);
+                await phase6.onUserAuthenticated(state.user);
+                await phase9.onUserAuthenticated(state.user);
               } else if (state is AuthUnauthenticated) {
-                await coordinator.onUserSignedOut();
+                await phase6.onUserSignedOut();
               }
             },
             child: MaterialApp.router(

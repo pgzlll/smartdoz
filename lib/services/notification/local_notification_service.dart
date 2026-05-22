@@ -6,6 +6,7 @@ import 'package:timezone/data/latest_all.dart' as tz_init;
 
 import '../../app/di.dart';
 import '../../app/firebase_bootstrap.dart';
+import '../../domain/entities/escalation_event.dart';
 import '../../domain/entities/reminder.dart';
 import '../../domain/usecases/reminders/acknowledge_reminder_use_case.dart';
 import '../../domain/usecases/reminders/snooze_reminder_use_case.dart';
@@ -178,21 +179,65 @@ class LocalNotificationService {
 
   Future<void> cancelReminder(String reminderId) async {
     await _plugin.cancel(_notificationId(reminderId));
+    await _plugin.cancel(_secondaryNotificationId(reminderId));
   }
 
   Future<void> cancelAll() async {
     await _plugin.cancelAll();
   }
 
-  Future<void> scheduleAll(List<Reminder> reminders) async {
+  Future<void> scheduleAll(
+    List<Reminder> reminders, {
+    bool secondaryReminderEnabled = false,
+    int secondaryLeadMinutes = 15,
+  }) async {
     for (final reminder in reminders) {
       if (reminder.status == ReminderStatus.pending) {
         await scheduleReminder(reminder);
-      } else if (reminder.status == ReminderStatus.snoozed && reminder.snoozedUntil != null) {
+        if (secondaryReminderEnabled) {
+          await scheduleSecondaryPreReminder(
+            reminder: reminder,
+            leadMinutes: secondaryLeadMinutes,
+          );
+        }
+      } else if (reminder.status == ReminderStatus.snoozed &&
+          reminder.snoozedUntil != null) {
         final rescheduled = reminder.copyWith(plannedAt: reminder.snoozedUntil!);
         await scheduleReminder(rescheduled);
       }
     }
+  }
+
+  /// Ana hatırlatıcıdan [leadMinutes] önce ikincil uyarı (davranışsal, ilaç adı yok).
+  Future<void> scheduleSecondaryPreReminder({
+    required Reminder reminder,
+    int leadMinutes = 15,
+  }) async {
+    final preTime = reminder.plannedAt.subtract(Duration(minutes: leadMinutes));
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduledDate = tz.TZDateTime.from(preTime, tz.local);
+    if (scheduledDate.isBefore(now)) return;
+
+    await _plugin.zonedSchedule(
+      _secondaryNotificationId(reminder.id),
+      'Yaklaşan Doz',
+      'Planlanan doz zamanınıza yaklaşıyorsunuz.',
+      scheduledDate,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'medication_pre_reminders',
+          'Ön Hatırlatıcılar',
+          channelDescription: 'Ana hatırlatıcıdan önce davranışsal uyarı',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+        ),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      payload: 'secondary:${reminder.id}',
+    );
   }
 
   void _onNotificationTap(NotificationResponse response) async {
@@ -226,18 +271,35 @@ class LocalNotificationService {
   int _notificationId(String reminderId) =>
       reminderId.hashCode.abs() % 2147483647;
 
+  int _secondaryNotificationId(String reminderId) =>
+      ('secondary_$reminderId').hashCode.abs() % 2147483647;
+
   // ── Phase 6: Bakıcı davranışsal bildirimi (ilaç adı/doz yok) ───────────────
 
   Future<void> showCaregiverEscalation({
     required String eventId,
     required DateTime triggeredAt,
+    EscalationReason reason = EscalationReason.missedDose,
   }) async {
     final id = eventId.hashCode.abs() % 2147483647;
+    final body = switch (reason) {
+      EscalationReason.missedDose =>
+        'Bağlı kullanıcının planlanan doz alımında düzensizlik tespit edildi. '
+            'Lütfen kullanıcıyla iletişime geçin.',
+      EscalationReason.consecutiveMissed =>
+        'Bağlı kullanıcıda art arda doz kaçırma davranışı gözlemlendi. '
+            'Lütfen kullanıcıyla iletişime geçin.',
+      EscalationReason.lowAdherence =>
+        'Bağlı kullanıcının ilaç alım uyumunda düşüş gözlemlendi. '
+            'Lütfen kullanıcıyla iletişime geçin.',
+      EscalationReason.extendedInactivity =>
+        'Bağlı kullanıcıda uzun süreli ilaç alım hareketsizliği gözlemlendi. '
+            'Lütfen kullanıcıyla iletişime geçin.',
+    };
     await _plugin.show(
       id,
       'SmartDoz — Bakıcı Bildirimi',
-      'Bağlı kullanıcının planlanan doz alımında düzensizlik tespit edildi. '
-      'Lütfen kullanıcıyla iletişime geçin.',
+      body,
       const NotificationDetails(
         android: AndroidNotificationDetails(
           'caregiver_escalations',

@@ -44,12 +44,12 @@ class CaregiverEscalationListener {
   void _onEvents(List<EscalationEvent> events) {
     for (final event in events) {
       if (_seenIds.contains(event.id)) continue;
-      if (event.reason != EscalationReason.missedDose) continue;
       _seenIds.add(event.id);
       _persistSeenIds();
       _notifications.showCaregiverEscalation(
         eventId: event.id,
         triggeredAt: event.triggeredAt,
+        reason: event.reason,
       );
     }
   }

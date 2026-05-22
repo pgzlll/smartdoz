@@ -29,6 +29,11 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
     _pulseAnim = Tween<double>(begin: 0.95, end: 1.12).animate(
       CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut),
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<VoiceBloc>().add(const VoiceStarted());
+      }
+    });
   }
 
   @override
@@ -173,6 +178,20 @@ class _StatusCard extends StatelessWidget {
         'Hazır',
         'Mikrofona dokunun ve konuşun',
         Colors.blueAccent,
+      );
+    }
+    if (s is VoiceSessionReady) {
+      final n = s.voiceReadoutMedIds.length;
+      final proactive = s.proactiveReadCount;
+      return (
+        Icons.record_voice_over_rounded,
+        n > 0 ? 'Sesli okuma aktif ($n ilaç)' : 'Hazır',
+        n > 0
+            ? proactive > 0
+                ? 'Yaklaşan $proactive doz sesli okundu. Aldım / Ertele / Oku komutlarını kullanabilirsiniz.'
+                : 'Öncelikli ilaçlarınız sesli okuma listesinde. Mikrofona dokunun.'
+            : 'Mikrofona dokunun ve konuşun',
+        Colors.tealAccent,
       );
     }
     if (s is VoiceListening) {

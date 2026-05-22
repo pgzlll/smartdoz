@@ -32,6 +32,11 @@ class MedicationListScreen extends StatelessWidget {
             onPressed: () => context.push('/analytics'),
           ),
           IconButton(
+            icon: const Icon(Icons.auto_awesome_outlined),
+            tooltip: 'Akıllı Öneriler',
+            onPressed: () => context.push('/personalization'),
+          ),
+          IconButton(
             icon: const Icon(Icons.notifications_outlined),
             tooltip: 'Bildirim Ayarları',
             onPressed: () => context.push('/settings/notifications'),

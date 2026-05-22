@@ -96,7 +96,9 @@ class EscalationEventModel {
         _ => EscalationReason.missedDose,
       };
 
-  static String _reasonToString(EscalationReason r) => switch (r) {
+  static String _reasonToString(EscalationReason r) => reasonToStorage(r);
+
+  static String reasonToStorage(EscalationReason r) => switch (r) {
         EscalationReason.missedDose => 'missed_dose',
         EscalationReason.consecutiveMissed => 'consecutive_missed',
         EscalationReason.lowAdherence => 'low_adherence',

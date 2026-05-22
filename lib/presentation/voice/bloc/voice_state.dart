@@ -14,6 +14,20 @@ final class VoiceInitial extends VoiceState {
   const VoiceInitial();
 }
 
+/// Oturum hazır — Phase 9 sesli okuma ilaçları yüklendi.
+final class VoiceSessionReady extends VoiceState {
+  const VoiceSessionReady({
+    required this.voiceReadoutMedIds,
+    this.proactiveReadCount = 0,
+  });
+
+  final Set<String> voiceReadoutMedIds;
+  final int proactiveReadCount;
+
+  @override
+  List<Object?> get props => [voiceReadoutMedIds, proactiveReadCount];
+}
+
 /// Mikrofon izni yok.
 final class VoicePermissionDenied extends VoiceState {
   const VoicePermissionDenied();

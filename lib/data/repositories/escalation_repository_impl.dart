@@ -38,4 +38,34 @@ class EscalationRepositoryImpl implements EscalationRepository {
     );
     return model.toEntity();
   }
+
+  @override
+  Future<EscalationEvent> createPatternEscalation({
+    required String patientUid,
+    required String caregiverUid,
+    required EscalationReason reason,
+    int? consecutiveMissed,
+    double? adherenceRate,
+  }) async {
+    final model = await _datasource.createPatternEscalation(
+      patientUid: patientUid,
+      caregiverUid: caregiverUid,
+      reason: reason,
+      consecutiveMissed: consecutiveMissed,
+      adherenceRate: adherenceRate,
+    );
+    return model.toEntity();
+  }
+
+  @override
+  Future<bool> hasRecentEscalationForReason({
+    required String patientUid,
+    required EscalationReason reason,
+    required Duration within,
+  }) =>
+      _datasource.hasRecentEscalationForReason(
+        patientUid: patientUid,
+        reason: reason,
+        within: within,
+      );
 }

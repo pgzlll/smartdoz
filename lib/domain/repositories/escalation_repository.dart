@@ -16,6 +16,22 @@ abstract interface class EscalationRepository {
     required String reminderId,
     required String caregiverUid,
   });
+
+  /// Phase 9: düşük uyum / ardışık kaçırma / uzun süreli hareketsizlik.
+  Future<EscalationEvent> createPatternEscalation({
+    required String patientUid,
+    required String caregiverUid,
+    required EscalationReason reason,
+    int? consecutiveMissed,
+    double? adherenceRate,
+  });
+
+  /// Aynı reason için yakın zamanda escalation yazılmış mı (idempotent).
+  Future<bool> hasRecentEscalationForReason({
+    required String patientUid,
+    required EscalationReason reason,
+    required Duration within,
+  });
 }
 
 sealed class EscalationFailure implements Exception {

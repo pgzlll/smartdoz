@@ -36,6 +36,7 @@ class NotificationScheduler {
   Future<void> generateRemindersForMedication({
     required Medication medication,
     int windowDays = 30,
+    bool? secondaryReminderEnabled,
   }) async {
     // uid zorunlu — Firestore güvenlik kuralları uid filtresi gerektirir
     if (medication.uid.isEmpty) return;
@@ -51,6 +52,12 @@ class NotificationScheduler {
 
     final scheduleDoc = scheduleSnap.docs.first;
     final scheduleId = scheduleDoc.id;
+    final scheduleData = scheduleDoc.data();
+    final secondaryEnabled = secondaryReminderEnabled ??
+        (scheduleData['secondaryReminderEnabled'] as bool? ?? false);
+    final secondaryLead = (scheduleData['secondaryReminderLeadMinutes'] as num?)
+            ?.toInt() ??
+        15;
 
     final rruleString = _buildRruleString(medication.usageTimes);
 
@@ -83,7 +90,11 @@ class NotificationScheduler {
     await _reminderRepo.createReminders(reminders);
 
     // OS'a zamanla
-    await _notifService.scheduleAll(reminders);
+    await _notifService.scheduleAll(
+      reminders,
+      secondaryReminderEnabled: secondaryEnabled,
+      secondaryLeadMinutes: secondaryLead,
+    );
     await _scheduleMissedChecks(reminders);
   }
 
@@ -92,6 +103,7 @@ class NotificationScheduler {
   Future<void> regenerateRemindersForMedication({
     required Medication medication,
     int windowDays = 30,
+    bool secondaryReminderEnabled = false,
   }) async {
     // Onaylanmamış (pending/notified) tüm reminder'ları sil
     await _deletePendingReminders(
@@ -103,6 +115,7 @@ class NotificationScheduler {
     await generateRemindersForMedication(
       medication: medication,
       windowDays: windowDays,
+      secondaryReminderEnabled: secondaryReminderEnabled,
     );
   }
 
